@@ -79,7 +79,7 @@ export function PartyFormDialog({ open, onOpenChange, party, roles: initialRoles
           <div className="space-y-1">
             <Label>Opening balance (₹)</Label>
             <div className="flex gap-2">
-              <Input type="number" min={0} step="0.01" value={f.opening_balance} onChange={(e) => set("opening_balance", Number(e.target.value))} />
+              <Input type="number" min={0} step="0.01" value={f.opening_balance || ""} placeholder="0" onChange={(e) => set("opening_balance", Number(e.target.value))} />
               <Select value={f.opening_balance_type} onValueChange={(v) => set("opening_balance_type", v as "dr" | "cr")}>
                 <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
                 <SelectContent><SelectItem value="dr">They owe us (Dr)</SelectItem><SelectItem value="cr">We owe them (Cr)</SelectItem></SelectContent>

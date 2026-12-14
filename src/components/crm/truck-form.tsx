@@ -78,7 +78,7 @@ export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "qui
               <SelectTrigger aria-label="Freight charge unit"><SelectValue /></SelectTrigger>
               <SelectContent>{UNITS.map((u) => <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>)}</SelectContent>
             </Select></div>
-          <p className="text-xs text-muted-foreground sm:col-span-2">Freight is worked out from the unloaded weight entered in the Buyer tab. Freight for this truck: {inr(freight)}.</p></> : <div className="space-y-1"><Label htmlFor="direct-freight">Agreed freight amount (₹)</Label><Input id="direct-freight" type="number" min={0} step="0.01" value={f.freight_amount ?? 0} onChange={(e) => set("freight_amount", Number(e.target.value))} /></div>}
+          <p className="text-xs text-muted-foreground sm:col-span-2">Freight is worked out from the unloaded weight entered in the Buyer tab. Freight for this truck: {inr(freight)}.</p></> : <div className="space-y-1"><Label htmlFor="direct-freight">Agreed freight amount (₹)</Label><Input id="direct-freight" type="number" min={0} step="0.01" value={f.freight_amount || ""} placeholder="0" onChange={(e) => set("freight_amount", Number(e.target.value))} /></div>}
           <p className="text-xs text-muted-foreground sm:col-span-2">{settleHint(f.paid_by ?? "us", f.payer ?? "us")}</p>
           <details className="sm:col-span-2 rounded-md border p-3"><summary className="cursor-pointer text-sm font-medium">Payment responsibility</summary><div className="mt-3">
           <div className="space-y-1"><Label>Paid by</Label>

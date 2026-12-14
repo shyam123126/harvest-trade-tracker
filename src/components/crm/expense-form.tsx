@@ -65,7 +65,7 @@ export function ExpenseDialog({ open, onOpenChange, dealId, side, expense, onSav
               <SelectTrigger aria-label="Expense paid by"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="supplier">Seller</SelectItem><SelectItem value="buyer">Buyer</SelectItem><SelectItem value="us">Us</SelectItem></SelectContent>
             </Select></div>
-          <div className="space-y-1"><Label htmlFor="exp-amount">Amount (₹) *</Label><Input id="exp-amount" type="number" min={0} step="0.01" value={f.amount} onChange={(e) => set("amount", Number(e.target.value))} /></div>
+          <div className="space-y-1"><Label htmlFor="exp-amount">Amount (₹) *</Label><Input id="exp-amount" type="number" min={0} step="0.01" value={f.amount || ""} placeholder="0" onChange={(e) => set("amount", Number(e.target.value))} /></div>
           <div className="space-y-1"><Label>Date</Label><Input type="date" value={f.expense_date ?? ""} onChange={(e) => set("expense_date", e.target.value)} /></div>
           <div className="space-y-1 sm:col-span-2"><Label>Description</Label><Input value={f.description ?? ""} onChange={(e) => set("description", e.target.value)} /></div>
           <div className="space-y-1 sm:col-span-2"><Label>Paid to (optional)</Label><PartySelect value={f.payee_party_id ?? null} onChange={(v) => set("payee_party_id", v)} placeholder="Labour contractor, broker…" /></div>
