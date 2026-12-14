@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { inr } from "@/lib/format";
 import { q, n, type PartyRole } from "@/lib/db";
 import { PartyFormDialog } from "./party-form";
+import { rankParties } from "@/lib/party-ranking";
 
 export function PartySelect({ value, onChange, role, placeholder, id }: {
   value: string | null; onChange: (id: string | null) => void; role?: PartyRole; placeholder?: string; id?: string;
@@ -16,7 +17,11 @@ export function PartySelect({ value, onChange, role, placeholder, id }: {
   const [adding, setAdding] = useState(false);
   const qc = useQueryClient();
   const { data = [] } = useQuery(q.parties());
-  const list = data.filter((p) => p.active && (!role || (p.roles ?? []).includes(role)));
+  const deals = useQuery({ ...q.deals(), enabled: role === "supplier" || role === "buyer" });
+  const trucks = useQuery({ ...q.allTrucks(), enabled: role === "transporter" });
+  // Any party can act in any role; the role only decides who is listed first.
+  const list = rankParties(data, role, deals.data ?? [], trucks.data ?? []);
+  const countWord = role === "supplier" ? "purchase" : role === "buyer" ? "sale" : role === "transporter" ? "truck" : "";
   const selected = data.find((p) => p.id === value);
   return (
     <div className="flex gap-1">
@@ -33,10 +38,11 @@ export function PartySelect({ value, onChange, role, placeholder, id }: {
             <CommandList>
               <CommandEmpty>No party found.</CommandEmpty>
               <CommandGroup>
-                {list.map((p) => (
+                {list.map(({ party: p, count }) => (
                   <CommandItem key={p.id ?? ""} value={`${p.name} ${p.city ?? ""}`} onSelect={() => { onChange(p.id); setOpen(false); }}>
                     <Check className={cn("h-4 w-4", value === p.id ? "opacity-100" : "opacity-0")} />
                     <span className="flex-1 truncate">{p.name}{p.city ? <span className="text-muted-foreground"> · {p.city}</span> : null}</span>
+                    {countWord && count > 0 && <span className="text-xs text-muted-foreground">{count} {countWord}{count > 1 ? "s" : ""}</span>}
                     <span className={cn("text-xs tabular-nums", n(p.balance) > 0 ? "text-success" : n(p.balance) < 0 ? "text-loss" : "text-muted-foreground")}>
                       {inr(Math.abs(n(p.balance)))}
                     </span>
