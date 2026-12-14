@@ -6,12 +6,13 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { q } from "@/lib/db";
-import { fmtDate, labelize } from "@/lib/format";
+import { fmtDate, inr, labelize } from "@/lib/format";
+import { checkDocFiles, DOC_ACCEPT, uploadDocuments } from "@/lib/documents";
 import { Empty, Section } from "./ui-bits";
 
 const TYPES = ["purchase_bill", "sales_bill", "lr_bilty", "weighbridge_slip", "transport_bill", "payment_receipt", "other"];
 
-export function DocumentsPanel({ link, trucks }: { link: { deal_id?: string; party_id?: string; payment_id?: string; expense_id?: string }; trucks?: { id: string | null; vehicle_no: string | null }[] }) {
+export function DocumentsPanel({ link, trucks }: { link: { deal_id?: string; party_id?: string; payment_id?: string; expense_id?: string; settlement_id?: string }; trucks?: { id: string | null; vehicle_no: string | null }[] }) {
   const qc = useQueryClient();
   const docs = useQuery(q.documents(link));
   const [type, setType] = useState("other");
@@ -19,15 +20,15 @@ export function DocumentsPanel({ link, trucks }: { link: { deal_id?: string; par
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
 
-  async function upload(file: File) {
+  async function upload(picked: File[]) {
+    const { ok, rejected } = checkDocFiles(picked);
+    if (rejected.length) toast.error(rejected.join("\n"));
+    if (ok.length === 0) return;
     setBusy(true);
-    const path = `${link.deal_id ?? link.party_id ?? link.payment_id ?? link.expense_id}/${crypto.randomUUID()}-${file.name.replace(/[^\w.-]/g, "_")}`;
-    const up = await supabase.storage.from("documents").upload(path, file);
-    if (up.error) { setBusy(false); { toast.error(up.error.message); return; } }
-    const ins = await supabase.from("documents").insert({ ...link, truck_id: truck === "none" ? null : truck, doc_type: type, file_path: path, file_name: file.name });
+    const failed = await uploadDocuments(ok, { ...link, truck_id: truck === "none" ? null : truck }, type);
     setBusy(false);
-    if (ins.error) { toast.error(ins.error.message); return; }
-    toast.success("Document uploaded");
+    if (failed.length) toast.error(`Could not upload: ${failed.join(", ")}`);
+    if (failed.length < ok.length) toast.success(`${ok.length - failed.length} document(s) uploaded`);
     void qc.invalidateQueries({ queryKey: ["documents"] });
   }
   async function open(path: string) {
@@ -49,17 +50,25 @@ export function DocumentsPanel({ link, trucks }: { link: { deal_id?: string; par
         <Select value={truck} onValueChange={setTruck}><SelectTrigger className="h-8 w-36" aria-label="Truck"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="none">Whole deal</SelectItem>{trucks.map((t) => <SelectItem key={t.id ?? ""} value={t.id ?? ""}>{t.vehicle_no}</SelectItem>)}</SelectContent></Select>
       )}
-      <input ref={input} type="file" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void upload(f); e.target.value = ""; }} />
+      <input ref={input} type="file" multiple accept={DOC_ACCEPT} className="hidden" aria-label="Upload documents" onChange={(e) => { const f = Array.from(e.target.files ?? []); if (f.length) void upload(f); e.target.value = ""; }} />
       <Button size="sm" variant="outline" disabled={busy} onClick={() => input.current?.click()}><Upload className="h-4 w-4" />Upload</Button>
     </>}>
-      {(docs.data ?? []).length === 0 ? <Empty>No documents uploaded. Add bills, LR/bilty or weighbridge slips.</Empty> : (
+      {(docs.data ?? []).length === 0 ? <Empty>No documents uploaded. Add bills, LR/bilty, weighbridge slips or payment proofs (PDF, PNG, JPEG, Word, Excel · max 2 MB each).</Empty> : (
         <ul className="divide-y">
           {(docs.data ?? []).map((d) => (
-            <li key={d.id} className="flex items-center gap-2 py-2 text-sm">
+            <li key={d.id ?? d.file_path} className="flex items-center gap-2 py-2 text-sm">
               <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <button className="min-w-0 flex-1 truncate text-left text-primary" onClick={() => void open(d.file_path)}>{d.file_name}</button>
-              <span className="text-xs text-muted-foreground">{labelize(d.doc_type)} · {fmtDate(d.created_at)}</span>
-              <Button size="icon" variant="ghost" aria-label="Delete document" onClick={() => void remove(d.id, d.file_path)}><Trash2 className="h-4 w-4" /></Button>
+              <div className="min-w-0 flex-1">
+                <button className="block max-w-full truncate text-left text-primary" onClick={() => void open(d.file_path ?? "")}>{d.file_name}</button>
+                <p className="text-xs text-muted-foreground">{labelize(d.doc_type ?? "other")} · uploaded {fmtDate(d.created_at)}
+                  {d.ref_no && <> · {d.source === "settlement" ? "Direct settlement" : labelize(d.payment_type ?? "payment")} {d.ref_no}</>}
+                  {d.ref_amount != null && <> · {inr(d.ref_amount)}</>}
+                  {d.ref_date && <> on {fmtDate(d.ref_date)}</>}
+                  {d.ref_party_name && <> · {d.ref_party_name}{d.ref_other_party_name ? ` → ${d.ref_other_party_name}` : ""}</>}
+                  {d.payment_mode && <> · {labelize(d.payment_mode)}</>}
+                </p>
+              </div>
+              <Button size="icon" variant="ghost" aria-label="Delete document" onClick={() => void remove(d.id ?? "", d.file_path ?? "")}><Trash2 className="h-4 w-4" /></Button>
             </li>
           ))}
         </ul>

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { ArrowRight, Plus } from "lucide-react";
+import { ArrowRight, Paperclip, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -16,6 +16,9 @@ import { settlementItems, type SettlementItem } from "@/lib/settlement-allocatio
 import { fmtDate, inr, today } from "@/lib/format";
 import { PartySelect } from "./party-select";
 import { Empty, Section, StatusBadge } from "./ui-bits";
+import { AttachmentPicker } from "./attachment-picker";
+import { DocumentsPanel } from "./documents-panel";
+import { uploadDocuments } from "@/lib/documents";
 
 export type SettlementPreset = { fromPartyId?: string; toPartyId?: string; fromDealId?: string; toDealId?: string };
 
@@ -35,12 +38,13 @@ export function SettlementDialog({ open, onOpenChange, preset }: { open: boolean
   const [description, setDescription] = useState("");
   const [clientRef, setClientRef] = useState("");
   const [busy, setBusy] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
 
   useEffect(() => {
     if (!open) return;
     setFrom(preset?.fromPartyId ?? null); setTo(preset?.toPartyId ?? null);
     setFromDeal(preset?.fromDealId ? `${preset.fromDealId}|` : "none"); setToDeal(preset?.toDealId ? `${preset.toDealId}|` : "none");
-    setAmount(""); setDate(today()); setReference(""); setDescription(""); setClientRef(crypto.randomUUID());
+    setAmount(""); setDate(today()); setReference(""); setDescription(""); setClientRef(crypto.randomUUID()); setFiles([]);
   }, [open, preset]);
 
   const itemsOf = (party: string | null, paying: boolean) => settlementItems(party, paying, deals.data ?? [], trucks.data ?? []);
@@ -59,11 +63,15 @@ export function SettlementDialog({ open, onOpenChange, preset }: { open: boolean
     const [fd, ft] = fromDeal === "none" ? [] : fromDeal.split("|");
     const [td, tt] = toDeal === "none" ? [] : toDeal.split("|");
     setBusy(true);
-    const { error } = await supabase.rpc("create_settlement", { _s: {
+    const { data: sid, error } = await supabase.rpc("create_settlement", { _s: {
       from_party_id: from, to_party_id: to, from_deal_id: fd || null, to_deal_id: td || null, from_truck_id: ft || null, to_truck_id: tt || null,
       amount: amt, settlement_date: date, reference: reference.trim(), description: description.trim(), client_ref: clientRef } });
+    if (error) { setBusy(false); toast.error(error.message); return; }
+    if (sid && files.length) {
+      const failed = await uploadDocuments(files, { settlement_id: sid }, "payment_receipt");
+      if (failed.length) toast.error(`Saved, but these files did not upload: ${failed.join(", ")}`);
+    }
     setBusy(false);
-    if (error) { toast.error(error.message); return; }
     toast.success(`Direct settlement of ${inr(amt)} recorded`);
     void qc.invalidateQueries();
     onOpenChange(false);
@@ -92,6 +100,7 @@ export function SettlementDialog({ open, onOpenChange, preset }: { open: boolean
           <div className="space-y-1 sm:col-span-2"><Label htmlFor="st-ref">Reference (optional)</Label><Input id="st-ref" placeholder="UTR, cheque or bank reference" value={reference} onChange={(e) => setReference(e.target.value)} /></div>
           <div className="space-y-1 sm:col-span-2"><Label htmlFor="st-desc">Note (optional)</Label>
             <Textarea id="st-desc" rows={2} placeholder="e.g. Buyer paid the seller directly against this deal" value={description} onChange={(e) => setDescription(e.target.value)} /></div>
+          <AttachmentPicker files={files} onChange={setFiles} />
         </div>
         <p className="rounded-md bg-muted px-3 py-2 text-xs text-muted-foreground">
           No cash moves through us, so no cash or bank account changes.
@@ -109,6 +118,7 @@ export function SettlementsList({ dealId, partyId, locked, preset }: { dealId?: 
   const [open, setOpen] = useState(false);
   const [cancelId, setCancelId] = useState<string | null>(null);
   const [reason, setReason] = useState("");
+  const [docsFor, setDocsFor] = useState<string | null>(null);
   const rows = list.data ?? [];
 
   async function cancel() {
@@ -138,11 +148,17 @@ export function SettlementsList({ dealId, partyId, locked, preset }: { dealId?: 
                 {s.status === "cancelled" && <div className="text-xs">Cancelled {fmtDate(s.cancelled_at)}: {s.cancel_reason}</div>}</TableCell>
               <TableCell className={`text-right tabular-nums ${s.status === "cancelled" ? "line-through" : ""}`}>{inr(s.amount)}</TableCell>
               <TableCell><StatusBadge s={s.status} /></TableCell>
-              <TableCell className="no-print text-right">{s.status !== "cancelled" && s.id && <Button size="sm" variant="ghost" className="text-loss" onClick={() => setCancelId(s.id)}>{s.batch_ref ? "Cancel allocation" : "Cancel"}</Button>}</TableCell>
+              <TableCell className="no-print whitespace-nowrap text-right">{s.id && <Button size="sm" variant="ghost" onClick={() => setDocsFor(s.id)}><Paperclip className="h-4 w-4" />Proof</Button>}{s.status !== "cancelled" && s.id && <Button size="sm" variant="ghost" className="text-loss" onClick={() => setCancelId(s.id)}>{s.batch_ref ? "Cancel allocation" : "Cancel"}</Button>}</TableCell>
             </TableRow>
           ))}</TableBody>
         </Table></div>
       )}
+      <Dialog open={docsFor !== null} onOpenChange={(o) => { if (!o) setDocsFor(null); }}>
+        <DialogContent className="sm:max-w-xl">
+          <DialogHeader><DialogTitle>Settlement proof & documents</DialogTitle></DialogHeader>
+          {docsFor && <DocumentsPanel link={{ settlement_id: docsFor }} />}
+        </DialogContent>
+      </Dialog>
       <SettlementDialog open={open} onOpenChange={setOpen} {...(preset ? { preset } : {})} />
       <Dialog open={cancelId !== null} onOpenChange={(o) => { if (!o) setCancelId(null); }}>
         <DialogContent>

@@ -14,6 +14,8 @@ import { PartySelect } from "./party-select";
 import { settlementItems, settlementAllocations } from "@/lib/settlement-allocations";
 import { SettlementAllocationPanel } from "./settlement-allocation-panel";
 import { DealSummaryToggle } from "./deal-summary-toggle";
+import { AttachmentPicker } from "./attachment-picker";
+import { uploadDocuments } from "@/lib/documents";
 
 const TYPES: { v: PaymentType; label: string; role?: PartyRole }[] = [
   { v: "supplier_payment", label: "Payment to Supplier", role: "supplier" },
@@ -52,6 +54,7 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
   const trucks = useQuery(q.allTrucks());
   const parties = useQuery(q.parties());
   const [reviewing, setReviewing] = useState(false);
+  const [files, setFiles] = useState<File[]>([]);
   const [type, setType] = useState<PaymentType>("supplier_payment");
   const [party, setParty] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
@@ -70,7 +73,7 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
     setType(preset?.type ?? "supplier_payment"); setParty(preset?.partyId ?? null);
     setAmount(preset?.amount ? String(preset.amount) : ""); setDate(today()); setMode("cash"); setUpi(""); setBankRef(""); setRemarks("");
     setAlloc(preset?.dealId && preset.amount ? { [`${preset.dealId}|${preset.truckId ?? ""}`]: String(preset.amount) } : {});
-    setOther(null); setOtherAlloc({}); setReviewing(false);
+    setOther(null); setOtherAlloc({}); setReviewing(false); setFiles([]);
     setClientRef(crypto.randomUUID());
   }, [open, preset]);
   const moneyAccounts = (accounts.data ?? []).filter((a) => ["cash", "bank", "financial"].includes(a.kind) && a.active);
@@ -105,16 +108,25 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
       if (otherItems.length > 0 && otherItems.every((i) => Boolean(i.key.split("|")[1])) && otherAllocations.some((a) => !a.truck_id)) throw new Error("Allocate the full amount to the other party's trucks");
     } catch (error) { toast.error(error instanceof Error ? error.message : "Check the allocations"); return; }
     setBusy(true);
-    const { error } = await supabase.rpc("create_settlement_batch", { _s: {
+    const { data: ids, error } = await supabase.rpc("create_settlement_batch", { _s: {
       ...viaPartyDirection(type, party, other, null, null),
       amount: amt, settlement_date: date, reference: bankRef.trim(), description: remarks.trim(), client_ref: clientRef },
       _from_allocations: incoming ? partyAllocations : otherAllocations,
       _to_allocations: incoming ? otherAllocations : partyAllocations });
+    if (error) { setBusy(false); toast.error(error.message); return; }
+    const firstId = (ids ?? [])[0];
+    if (firstId) await attach({ settlement_id: firstId });
     setBusy(false);
-    if (error) { toast.error(error.message); return; }
     toast.success(`${inr(amt)} settled through another party, no cash or bank used`);
     void qc.invalidateQueries();
     onOpenChange(false);
+  }
+
+  async function attach(link: { payment_id?: string; settlement_id?: string }) {
+    if (files.length === 0) return;
+    const failed = await uploadDocuments(files, link, "payment_receipt");
+    if (failed.length) toast.error(`Saved, but these files did not upload: ${failed.join(", ")}. Add them again from Documents.`);
+    void qc.invalidateQueries({ queryKey: ["documents"] });
   }
 
   function autoAllocate() {
@@ -133,12 +145,13 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
     const allocations = Object.entries(alloc).filter(([, v]) => Number(v) > 0).map(([k, v]) => {
       const [deal_id, truck_id] = k.split("|"); return { deal_id, truck_id: truck_id || null, amount: Number(v) };
     });
-    const { error } = await supabase.rpc("create_payment", {
+    const { data: paymentId, error } = await supabase.rpc("create_payment", {
       _payment: { payment_type: type, party_id: party, amount: amt, payment_date: date, mode, account_id: account, upi_ref: upi || null, bank_ref: bankRef || null, remarks: remarks || null, client_ref: clientRef },
       _allocations: allocations,
     });
+    if (error) { setBusy(false); toast.error(error.message); return; }
+    if (paymentId) await attach({ payment_id: paymentId });
     setBusy(false);
-    if (error) { toast.error(error.message); return; }
     toast.success(`${t?.label ?? "Payment"} of ${inr(amt)} saved`);
     for (const k of ["payments", "deals", "deal", "parties", "party-ledger", "deal-ledger", "account-balances", "account-txns", "trucks"]) void qc.invalidateQueries({ queryKey: [k] });
     onOpenChange(false);
@@ -213,6 +226,7 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
           {(mode === "bank_transfer" || mode === "cheque") && <div className="space-y-1"><Label>Bank / cheque reference</Label><Input value={bankRef} onChange={(e) => setBankRef(e.target.value)} /></div>}
           <div className="space-y-1"><Label>Date</Label><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
           <div className="space-y-1 sm:col-span-2"><Label>Remarks</Label><Textarea rows={2} value={remarks} onChange={(e) => setRemarks(e.target.value)} /></div>
+          <AttachmentPicker files={files} onChange={setFiles} />
         </div>
         {reviewing && (
           <div role="region" aria-label="Payment summary" className="space-y-3 rounded-md border-2 border-primary/40 bg-muted/40 p-4 text-sm">
@@ -228,6 +242,7 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
               <dt className="text-muted-foreground">Date</dt><dd>{date}</dd>
               {(bankRef || upi) && <><dt className="text-muted-foreground">Reference</dt><dd>{[upi, bankRef].filter(Boolean).join(" · ")}</dd></>}
               {remarks && <><dt className="text-muted-foreground">Remarks</dt><dd>{remarks}</dd></>}
+              <dt className="text-muted-foreground">Attachments</dt><dd>{files.length ? files.map((f) => f.name).join(", ") : "None"}</dd>
             </dl>
             {[{ title: viaParty ? "This party's deals" : "Linked deals", lines: partyLines }, ...(viaParty ? [{ title: "Other party's deals", lines: otherLines }] : [])].map((g) => (
               <div key={g.title}>
