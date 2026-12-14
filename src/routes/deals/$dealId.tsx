@@ -164,12 +164,10 @@ function DealBody() {
         <StatCard label={d.is_final ? "Net profit (final)" : "Net profit (estimate)"} value={inr(d.net_profit)} hint={`${num(d.margin_pct, 2)}% margin`} tone={n(d.net_profit) >= 0 ? "good" : "bad"} />
       </div>
 
-      <DealBreakdown d={d} trucks={tr} expenses={ex} />
-
       <Tabs value={active} onValueChange={(v) => void nav({ to: ".", search: { tab: v }, replace: true })}>
         <TabsList className="no-print">
           <TabsTrigger value="supplier">Supplier</TabsTrigger><TabsTrigger value="buyer">Buyer</TabsTrigger>
-          <TabsTrigger value="transport">Transportation</TabsTrigger><TabsTrigger value="ledger">Deal Ledger</TabsTrigger><TabsTrigger value="activity">Activity</TabsTrigger><TabsTrigger value="documents">Documents</TabsTrigger>
+          <TabsTrigger value="transport">Transportation</TabsTrigger><TabsTrigger value="accounts">Accounts</TabsTrigger><TabsTrigger value="ledger">Deal Ledger</TabsTrigger><TabsTrigger value="activity">Activity</TabsTrigger><TabsTrigger value="documents">Documents</TabsTrigger>
         </TabsList>
 
         <TabsContent value="supplier" forceMount className="deal-print-tab space-y-4">
@@ -246,6 +244,10 @@ function DealBody() {
             )}
           </Section>
           {expenseList("transport", "Other transport expenses")}
+        </TabsContent>
+
+        <TabsContent value="accounts" forceMount className="deal-print-tab space-y-4">
+          <DealBreakdown d={d} trucks={tr} expenses={ex} />
         </TabsContent>
 
         <TabsContent value="ledger" forceMount className="deal-print-tab space-y-4">

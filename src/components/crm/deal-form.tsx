@@ -46,6 +46,10 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
   const comm = commodities.data?.find((c) => c.id === f.commodity_id);
   const quantityUnit = deal?.quantity_unit ?? comm?.quantity_unit ?? "quintal";
   const weightBased = isWeightUnit(quantityUnit);
+  const previewQty = weightBased ? Number(f.expected_qty_kg) || 0 : Number(f.expected_quantity) || 0;
+  const previewSpread = weightBased ? sr.perKg - pr.perKg : (Number(f.selling_rate) || 0) - (Number(f.purchase_rate) || 0);
+  const showPreview = previewQty > 0 && Number(f.purchase_rate) > 0 && Number(f.selling_rate) > 0;
+  const previewMargin = Math.round(previewQty * previewSpread * 100) / 100;
 
   async function save() {
     if (!f.commodity_id) { toast.error("Choose a commodity"); return; }
@@ -174,7 +178,13 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
           </div>
         </Section>
       </div>
-      <div className="sticky bottom-0 z-10 flex justify-end gap-2 border-t bg-background py-3">
+      <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t bg-background py-3">
+        {showPreview && (
+          <p data-testid="margin-preview" className={`mr-auto text-sm ${previewMargin >= 0 ? "text-success" : "text-loss"}`}>
+            Estimated trade margin: <span className="font-semibold">{inr(previewMargin)}</span>
+            <span className="ml-1 text-xs text-muted-foreground">(selling − purchase on expected quantity, before freight, GST and expenses)</span>
+          </p>
+        )}
         {onCancel && <Button variant="outline" onClick={onCancel}>Cancel</Button>}
         <Button onClick={() => void save()} disabled={busy}>{deal ? "Save changes" : "Create deal"}</Button>
       </div>
