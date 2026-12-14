@@ -127,6 +127,13 @@
       "when": 1797267632713,
       "tag": "0017_kilogram_pricing_custom_units",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797274427634,
+      "tag": "0018_payment_proof_documents",
+      "breakpoints": true
     }
   ]
 }

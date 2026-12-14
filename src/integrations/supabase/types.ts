@@ -686,6 +686,7 @@ export type Database = {
           id: string
           party_id: string | null
           payment_id: string | null
+          settlement_id: string | null
           truck_id: string | null
           uploaded_by: string | null
         }
@@ -700,6 +701,7 @@ export type Database = {
           id?: string
           party_id?: string | null
           payment_id?: string | null
+          settlement_id?: string | null
           truck_id?: string | null
           uploaded_by?: string | null
         }
@@ -713,6 +715,7 @@ export type Database = {
           id?: string
           party_id?: string | null
           payment_id?: string | null
+          settlement_id?: string | null
           truck_id?: string | null
           uploaded_by?: string | null
         }
@@ -771,6 +774,20 @@ export type Database = {
             columns: ["payment_id"]
             isOneToOne: false
             referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_settlement_id_fkey"
+            columns: ["settlement_id"]
+            isOneToOne: false
+            referencedRelation: "party_settlements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_settlement_id_fkey"
+            columns: ["settlement_id"]
+            isOneToOne: false
+            referencedRelation: "settlement_summary"
             referencedColumns: ["id"]
           },
           {
@@ -1958,6 +1975,119 @@ export type Database = {
             columns: ["supplier_id"]
             isOneToOne: false
             referencedRelation: "party_balances"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      document_details: {
+        Row: {
+          created_at: string | null
+          deal_id: string | null
+          deal_ids: string[] | null
+          doc_type: string | null
+          expense_id: string | null
+          file_name: string | null
+          file_path: string | null
+          id: string | null
+          party_id: string | null
+          party_ids: string[] | null
+          payment_id: string | null
+          payment_mode: string | null
+          payment_type: string | null
+          ref_amount: number | null
+          ref_date: string | null
+          ref_no: string | null
+          ref_other_party_name: string | null
+          ref_party_name: string | null
+          settlement_id: string | null
+          source: string | null
+          truck_id: string | null
+          uploaded_by: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "documents_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deal_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_expense_id_fkey"
+            columns: ["expense_id"]
+            isOneToOne: false
+            referencedRelation: "deal_expenses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_expense_id_fkey"
+            columns: ["expense_id"]
+            isOneToOne: false
+            referencedRelation: "expense_report"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payment_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_payment_id_fkey"
+            columns: ["payment_id"]
+            isOneToOne: false
+            referencedRelation: "payments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_settlement_id_fkey"
+            columns: ["settlement_id"]
+            isOneToOne: false
+            referencedRelation: "party_settlements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_settlement_id_fkey"
+            columns: ["settlement_id"]
+            isOneToOne: false
+            referencedRelation: "settlement_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_truck_id_fkey"
+            columns: ["truck_id"]
+            isOneToOne: false
+            referencedRelation: "deal_trucks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "documents_truck_id_fkey"
+            columns: ["truck_id"]
+            isOneToOne: false
+            referencedRelation: "truck_summary"
             referencedColumns: ["id"]
           },
         ]
