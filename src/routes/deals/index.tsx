@@ -64,27 +64,27 @@ function Deals() {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Input className="h-9 w-56" placeholder="Search deal, party, location" value={s.q ?? ""} onChange={(e) => setS({ q: e.target.value || undefined })} />
-        <PeriodFilter {...p} onChange={setP} />
+      <div className="grid grid-cols-1 gap-3 rounded-lg border bg-card p-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Input className="h-9 w-full" placeholder="Search deal, party, location" value={s.q ?? ""} onChange={(e) => setS({ q: e.target.value || undefined })} />
+        <div className="sm:col-span-2 lg:col-span-3"><PeriodFilter {...p} onChange={setP} /></div>
         <Select value={s.commodity ?? "all"} onValueChange={(v) => setS({ commodity: v === "all" ? undefined : v })}>
-          <SelectTrigger className="h-9 w-36" aria-label="Commodity filter"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-full" aria-label="Commodity filter"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">All commodities</SelectItem>{(commodities.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
         </Select>
         <Select value={s.party ?? "all"} onValueChange={(v) => setS({ party: v === "all" ? undefined : v })}>
-          <SelectTrigger className="h-9 w-44" aria-label="Party filter"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-full" aria-label="Party filter"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">All suppliers & buyers</SelectItem>{(parties.data ?? []).filter((x) => (x.roles ?? []).some((r) => r === "supplier" || r === "buyer")).map((c) => <SelectItem key={c.id ?? ""} value={c.id ?? ""}>{c.name}</SelectItem>)}</SelectContent>
         </Select>
         <Select value={s.status ?? "all"} onValueChange={(v) => setS({ status: v === "all" ? undefined : v })}>
-          <SelectTrigger className="h-9 w-40" aria-label="Status filter"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-full" aria-label="Status filter"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">All statuses</SelectItem>{["draft", "confirmed", "loading", "in_transit", "partially_delivered", "delivered", "completed", "cancelled"].map((x) => <SelectItem key={x} value={x}>{labelize(x)}</SelectItem>)}</SelectContent>
         </Select>
         <Select value={s.pay ?? "all"} onValueChange={(v) => setS({ pay: v === "all" ? undefined : v })}>
-          <SelectTrigger className="h-9 w-40" aria-label="Payment filter"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-full" aria-label="Payment filter"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">Any payment status</SelectItem>{["unsettled", "partially_settled", "settled"].map((x) => <SelectItem key={x} value={x}>{labelize(x)}</SelectItem>)}</SelectContent>
         </Select>
         <Select value={s.sort ?? "date"} onValueChange={(v) => setS({ sort: v === "date" ? undefined : v })}>
-          <SelectTrigger className="h-9 w-36" aria-label="Sort"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-full" aria-label="Sort"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="date">Newest first</SelectItem><SelectItem value="profit">Highest profit</SelectItem><SelectItem value="sales">Highest sales</SelectItem></SelectContent>
         </Select>
         <Button variant="outline" size="sm" onClick={exportRows}><Download className="h-4 w-4" />Excel</Button>

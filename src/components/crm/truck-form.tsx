@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { inr } from "@/lib/format";
+import { inr, today } from "@/lib/format";
 import { PartySelect } from "./party-select";
 import { isWeightUnit } from "@/lib/measurement-units";
 
@@ -32,7 +32,7 @@ export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "qui
   const [busy, setBusy] = useState(false);
   const weightBased = isWeightUnit(quantityUnit);
   useEffect(() => {
-    if (open) setF(truck ? { ...truck } : { deal_id: dealId, vehicle_no: "", status: "pending_loading", supplier_net_kg: 0, freight_rate: weightBased ? 0 : null, freight_amount: 0, freight_rate_unit: rateUnit, paid_by: "us", payer: "us" });
+    if (open) setF(truck ? { ...truck } : { deal_id: dealId, vehicle_no: "", loading_date: today(), status: "pending_loading", supplier_net_kg: 0, freight_rate: weightBased ? 0 : null, freight_amount: 0, freight_rate_unit: rateUnit, paid_by: "us", payer: "us" });
   }, [open, truck, dealId, rateUnit, weightBased]);
   const set = <K extends keyof Truck>(k: K, v: Truck[K]) => setF((p) => ({ ...p, [k]: v }));
 
@@ -59,37 +59,42 @@ export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "qui
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader><DialogTitle>{f.id ? "Edit truck" : "Add truck"}</DialogTitle></DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="space-y-1"><Label htmlFor="vehicle">Vehicle registration no. *</Label><Input id="vehicle" value={f.vehicle_no} onChange={(e) => set("vehicle_no", e.target.value)} placeholder="KA01AB1234" /></div>
           <div className="space-y-1"><Label>Transport company</Label><PartySelect role="transporter" value={f.transporter_id ?? null} onChange={(v) => set("transporter_id", v)} placeholder="Search transporter" /></div>
+          <div className="space-y-1"><Label htmlFor="vehicle">Vehicle registration no. *</Label><Input id="vehicle" value={f.vehicle_no} onChange={(e) => set("vehicle_no", e.target.value)} placeholder="KA01AB1234" /></div>
           <div className="space-y-1"><Label>Driver name</Label><Input value={f.driver_name ?? ""} onChange={(e) => set("driver_name", e.target.value)} /></div>
           <div className="space-y-1"><Label>Driver mobile</Label><Input value={f.driver_mobile ?? ""} onChange={(e) => set("driver_mobile", e.target.value)} /></div>
+          <div className="space-y-1"><Label htmlFor="truck-loading-date">Loading date</Label><Input id="truck-loading-date" type="date" value={f.loading_date ?? ""} onChange={(e) => set("loading_date", e.target.value || null)} /></div>
+          <div className="space-y-1"><Label>Cost borne by</Label>
+            <Select value={f.paid_by ?? "us"} onValueChange={(v) => setF((p) => ({ ...p, paid_by: v, payer: (p.payer ?? "us") === (p.paid_by ?? "us") ? v : (p.payer ?? "us") }))}>
+              <SelectTrigger aria-label="Freight cost borne by"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="supplier">Seller</SelectItem><SelectItem value="buyer">Buyer</SelectItem><SelectItem value="us">Us</SelectItem></SelectContent>
+            </Select></div>
+          {weightBased ? <>
+          <div className="space-y-1"><Label htmlFor="freight">Agreed freight price per {unitLabel} (₹)</Label>
+            <Input id="freight" type="number" min={0} step="0.01" value={f.freight_rate ?? 0} onChange={(e) => set("freight_rate", Number(e.target.value))} />
+          </div>
+          <div className="space-y-1"><Label>Charge unit</Label>
+            <Select value={unit} onValueChange={(v) => set("freight_rate_unit", v as RateUnit)}>
+              <SelectTrigger aria-label="Freight charge unit"><SelectValue /></SelectTrigger>
+              <SelectContent>{UNITS.map((u) => <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>)}</SelectContent>
+            </Select></div>
+          <p className="text-xs text-muted-foreground sm:col-span-2">Freight is worked out from the unloaded weight entered in the Buyer tab. Freight for this truck: {inr(freight)}.</p></> : <div className="space-y-1"><Label htmlFor="direct-freight">Agreed freight amount (₹)</Label><Input id="direct-freight" type="number" min={0} step="0.01" value={f.freight_amount ?? 0} onChange={(e) => set("freight_amount", Number(e.target.value))} /></div>}
+          <p className="text-xs text-muted-foreground sm:col-span-2">{settleHint(f.paid_by ?? "us", f.payer ?? "us")}</p>
+          <details className="sm:col-span-2 rounded-md border p-3"><summary className="cursor-pointer text-sm font-medium">Payment responsibility</summary><div className="mt-3">
+          <div className="space-y-1"><Label>Paid by</Label>
+            <Select value={f.payer ?? "us"} onValueChange={(v) => set("payer", v)}>
+              <SelectTrigger aria-label="Freight paid by"><SelectValue /></SelectTrigger>
+              <SelectContent><SelectItem value="supplier">Seller</SelectItem><SelectItem value="buyer">Buyer</SelectItem><SelectItem value="us">Us</SelectItem></SelectContent>
+            </Select></div>
+          </div></details>
+          {f.id && <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
           <div className="space-y-1"><Label>LR / Bilty no.</Label><Input value={f.lr_no ?? ""} onChange={(e) => set("lr_no", e.target.value)} /></div>
           <div className="space-y-1"><Label>Status</Label>
             <Select value={f.status ?? "pending_loading"} onValueChange={(v) => set("status", v as (typeof STATUSES)[number])}>
               <SelectTrigger aria-label="Truck status"><SelectValue /></SelectTrigger>
               <SelectContent>{STATUSES.map((s) => <SelectItem key={s} value={s}>{s.replace(/_/g, " ")}</SelectItem>)}</SelectContent>
             </Select></div>
-          <div className="space-y-1"><Label>Loading date</Label><Input type="date" value={f.loading_date ?? ""} onChange={(e) => set("loading_date", e.target.value || null)} /></div>
-          <div className="space-y-1"><Label>Cost borne by</Label>
-            <Select value={f.paid_by ?? "us"} onValueChange={(v) => setF((p) => ({ ...p, paid_by: v, payer: (p.payer ?? "us") === (p.paid_by ?? "us") ? v : (p.payer ?? "us") }))}>
-              <SelectTrigger aria-label="Freight cost borne by"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="supplier">Seller</SelectItem><SelectItem value="buyer">Buyer</SelectItem><SelectItem value="us">Us</SelectItem></SelectContent>
-            </Select></div>
-          <div className="space-y-1"><Label>Paid by</Label>
-            <Select value={f.payer ?? "us"} onValueChange={(v) => set("payer", v)}>
-              <SelectTrigger aria-label="Freight paid by"><SelectValue /></SelectTrigger>
-              <SelectContent><SelectItem value="supplier">Seller</SelectItem><SelectItem value="buyer">Buyer</SelectItem><SelectItem value="us">Us</SelectItem></SelectContent>
-            </Select></div>
-          {weightBased ? <><div className="space-y-1"><Label>Charge unit</Label>
-            <Select value={unit} onValueChange={(v) => set("freight_rate_unit", v as RateUnit)}>
-              <SelectTrigger aria-label="Freight charge unit"><SelectValue /></SelectTrigger>
-              <SelectContent>{UNITS.map((u) => <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>)}</SelectContent>
-            </Select></div>
-          <div className="space-y-1"><Label htmlFor="freight">Agreed freight price per {unitLabel} (₹)</Label>
-            <Input id="freight" type="number" min={0} step="0.01" value={f.freight_rate ?? 0} onChange={(e) => set("freight_rate", Number(e.target.value))} />
-          </div>
-          <p className="text-xs text-muted-foreground sm:col-span-2">Freight is worked out from the unloaded weight entered in the Buyer tab. Freight for this truck: {inr(freight)}.</p></> : <div className="space-y-1"><Label htmlFor="direct-freight">Agreed freight amount (₹)</Label><Input id="direct-freight" type="number" min={0} step="0.01" value={f.freight_amount ?? 0} onChange={(e) => set("freight_amount", Number(e.target.value))} /></div>}
-          <p className="text-xs text-muted-foreground sm:col-span-2">{settleHint(f.paid_by ?? "us", f.payer ?? "us")}</p>
+          </div>}
           <div className="space-y-1 sm:col-span-2"><Label>Remarks</Label><Textarea rows={2} value={f.remarks ?? ""} onChange={(e) => set("remarks", e.target.value)} /></div>
           <p className="text-xs text-muted-foreground sm:col-span-2">Freight advances and payments are recorded with “Pay freight” so each rupee is counted once.</p>
         </div>

@@ -175,8 +175,8 @@ function DealBody() {
         <TabsContent value="supplier" forceMount className="deal-print-tab space-y-4">
           <PartySide d={d} side="supplier" locked={locked} onRateSaved={refresh} onPay={() => pay({ type: "supplier_payment", partyId: d.supplier_id ?? "", dealId, amount: Math.max(n(d.supplier_balance), 0) })} />
           <DealParametersPanel dealId={dealId} commodityId={d.commodity_id ?? ""} side="supplier" locked={locked} />
-          <Section title="Loading quantities (purchase)" actions={!locked && <Button size="sm" variant="outline" onClick={() => void nav({ to: ".", search: { tab: "transport" }, replace: true })}><Plus className="h-4 w-4" />Add truck</Button>}>
-            {tr.length === 0 ? <Empty>Add a truck in the Transportation tab, then enter its loading quantity here.</Empty> : (
+          <Section title="Loading quantities (purchase)" actions={!locked && <Button size="sm" variant="outline" onClick={() => { setTruckEdit(null); setTruckOpen(true); }}><Plus className="h-4 w-4" />Add truck</Button>}>
+            {tr.length === 0 ? <Empty>Use Add truck above, then enter its loading quantity here.</Empty> : (
               <div className="overflow-x-auto"><Table>
                 <TableHeader><TableRow><TableHead>Vehicle</TableHead><TableHead>Date</TableHead><TableHead className="text-right">Quantity ({unit.short})</TableHead><TableHead className="text-right">{weightBased ? "kg" : "Unit"}</TableHead><TableHead className="no-print" /></TableRow></TableHeader>
                 <TableBody>{tr.map((t) => { const rawQty = weightBased ? t.supplier_net_kg : t.supplier_quantity; const v = weightBased ? fromStoredQuantity(n(rawQty), d.quantity_unit ?? "quintal") : rawQty; const has = v != null && n(v) > 0; return (
@@ -194,8 +194,8 @@ function DealBody() {
         <TabsContent value="buyer" forceMount className="deal-print-tab space-y-4">
           <PartySide d={d} side="buyer" locked={locked} onRateSaved={refresh} onPay={() => pay({ type: "buyer_receipt", partyId: d.buyer_id ?? "", dealId, amount: Math.max(n(d.buyer_balance), 0) })} />
           <DealParametersPanel dealId={dealId} commodityId={d.commodity_id ?? ""} side="buyer" locked={locked} />
-          <Section title="Unloading quantities (sale)" actions={!locked && <Button size="sm" variant="outline" onClick={() => void nav({ to: ".", search: { tab: "transport" }, replace: true })}><Plus className="h-4 w-4" />Add truck</Button>}>
-            {tr.length === 0 ? <Empty>Add a truck in the Transportation tab, then enter its unloading quantity here.</Empty> : (
+          <Section title="Unloading quantities (sale)" actions={!locked && <Button size="sm" variant="outline" onClick={() => { setTruckEdit(null); setTruckOpen(true); }}><Plus className="h-4 w-4" />Add truck</Button>}>
+            {tr.length === 0 ? <Empty>Use Add truck above, then enter its unloading quantity here.</Empty> : (
               <div className="overflow-x-auto"><Table>
                 <TableHeader><TableRow><TableHead>Vehicle</TableHead><TableHead>Date</TableHead><TableHead className="text-right">Quantity ({unit.short})</TableHead><TableHead className="text-right">{weightBased ? "kg" : "Unit"}</TableHead><TableHead className="no-print" /></TableRow></TableHeader>
                 <TableBody>{tr.map((t) => { const rawQty = weightBased ? t.buyer_net_kg : t.buyer_quantity; const v = weightBased ? fromStoredQuantity(n(rawQty), d.quantity_unit ?? "quintal") : rawQty; const has = v != null && n(v) > 0; return (

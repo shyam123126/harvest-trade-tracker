@@ -77,16 +77,22 @@ function Dashboard() {
         <PeriodFilter {...f} onChange={setF} />
       </div>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <StatCard label="Total Receivables" value={inr(receivables)} tone="good" hint="All parties, today" />
+        <StatCard label="Total Payables" value={inr(payables)} tone="bad" hint="All parties, today" />
+        <StatCard label="Cash & Bank" value={inr((cash.data ?? []).reduce((a, x) => a + n(x.balance), 0))} />
+        <StatCard label="Accrued Deal Profit" value={inr(sum((x) => n(x.net_profit)))} tone={sum((x) => n(x.net_profit)) >= 0 ? "good" : "bad"} hint="All active deals, on quantities recorded so far" />
         <StatCard label="Total Deals" value={d.length} />
         <StatCard label="Purchase Value" value={inr(sum((x) => n(x.purchase_amount)))} />
         <StatCard label="Sales Value" value={inr(sum((x) => n(x.sales_amount)))} />
-        <StatCard label="Accrued Deal Profit" value={inr(sum((x) => n(x.net_profit)))} tone={sum((x) => n(x.net_profit)) >= 0 ? "good" : "bad"} hint="All active deals, on quantities recorded so far" />
         <StatCard label="Qty Purchased" value={quantitySummary("loaded")} hint="Quantities grouped by measuring unit" />
         <StatCard label="Qty Sold" value={quantitySummary("delivered")} hint="Quantities grouped by measuring unit" />
         <StatCard label="Realized Profit" value={inr(realized.reduce((a, x) => a + n(x.net_profit), 0))} tone="good" hint={`${realized.length} fully delivered deals`} />
-        <StatCard label="Cash & Bank" value={inr((cash.data ?? []).reduce((a, x) => a + n(x.balance), 0))} />
-        <StatCard label="Total Receivables" value={inr(receivables)} tone="good" hint="All parties, today" />
-        <StatCard label="Total Payables" value={inr(payables)} tone="bad" hint="All parties, today" />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-3">
+        <PendingList title="Supplier Payments Pending" rows={supplierPending.map((x) => ({ id: x.id ?? "", no: x.deal_no, party: x.supplier_name, amt: n(x.supplier_balance) }))} tone="bad" />
+        <PendingList title="Buyer Payments Pending" rows={buyerPending.map((x) => ({ id: x.id ?? "", no: x.deal_no, party: x.buyer_name, amt: n(x.buyer_balance) }))} tone="good" />
+        <PendingList title="Transporter Payments Pending" rows={transportPending.map((x) => ({ id: x.id ?? "", no: x.deal_no, party: (transportersByDeal.get(x.id ?? "") ?? []).join(", ") || "Transporter not set", amt: n(x.transport_balance) }))} tone="bad" />
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -111,9 +117,6 @@ function Dashboard() {
       <div className="grid gap-4 lg:grid-cols-2">
         <DealList title="Recent Deals" rows={d.slice(0, 6)} />
         <DealList title="Deals In Transit / Awaiting Delivery" rows={d.filter((x) => ["loading", "in_transit", "partially_delivered", "confirmed"].includes(x.status ?? "")).slice(0, 8)} />
-        <PendingList title="Supplier Payments Pending" rows={supplierPending.map((x) => ({ id: x.id ?? "", no: x.deal_no, party: x.supplier_name, amt: n(x.supplier_balance) }))} tone="bad" />
-        <PendingList title="Buyer Payments Pending" rows={buyerPending.map((x) => ({ id: x.id ?? "", no: x.deal_no, party: x.buyer_name, amt: n(x.buyer_balance) }))} tone="good" />
-        <PendingList title="Transporter Payments Pending" rows={transportPending.map((x) => ({ id: x.id ?? "", no: x.deal_no, party: (transportersByDeal.get(x.id ?? "") ?? []).join(", ") || "Transporter not set", amt: n(x.transport_balance) }))} tone="bad" />
         <Section title="Recent Payments" actions={<Link to="/payments" className="text-xs text-primary">View all</Link>}>
           {(payments.data ?? []).length === 0 ? <Empty>No payments recorded yet.</Empty> : (
             <Table><TableBody>{(payments.data ?? []).slice(0, 6).map((p) => {

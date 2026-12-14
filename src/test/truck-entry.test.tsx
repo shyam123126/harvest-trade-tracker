@@ -1,0 +1,18 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { TruckDialog } from "@/components/crm/truck-form";
+import { today } from "@/lib/format";
+
+const { insert } = vi.hoisted(() => ({ insert: vi.fn(async () => ({ error: null })) }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: () => ({ insert }) } }));
+vi.mock("@/components/crm/party-select", () => ({ PartySelect: () => <span>Transporter selection</span> }));
+vi.mock("@/components/crm/expense-form", () => ({ settleHint: () => "" }));
+afterEach(() => { cleanup(); insert.mockClear(); });
+
+it("defaults new truck loading date to today and saves that date with pending loading status", async () => {
+  render(<TruckDialog open onOpenChange={vi.fn()} dealId="deal-test" onSaved={vi.fn()} />);
+  expect(screen.getByLabelText("Loading date")).toHaveValue(today());
+  fireEvent.change(screen.getByLabelText("Vehicle registration no. *"), { target: { value: "ka01ab1234" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save truck" }));
+  await waitFor(() => expect(insert).toHaveBeenCalledWith(expect.objectContaining({ loading_date: today(), vehicle_no: "KA01AB1234", status: "pending_loading" })));
+});

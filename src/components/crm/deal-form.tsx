@@ -8,7 +8,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import { q } from "@/lib/db";
 import { equivalentRates, type RateUnit } from "@/lib/calc";
 import { inr, today } from "@/lib/format";
@@ -134,6 +133,7 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
           {!deal && (
             <label className="flex items-end gap-2 pb-2 text-sm"><Switch checked={f.status === "draft"} onCheckedChange={(v) => set("status", v ? "draft" : "confirmed")} />Save as draft (no accounting yet)</label>
           )}
+          <div className="space-y-1 sm:col-span-2 lg:col-span-4"><Label htmlFor="deal-remarks">Remarks</Label><Input id="deal-remarks" value={f.remarks ?? ""} onChange={(e) => set("remarks", e.target.value)} /></div>
         </div>
       </Section>
       <div className="grid gap-4 lg:grid-cols-2">
@@ -141,31 +141,40 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
           <div className="space-y-3">
             <div className="space-y-1"><Label htmlFor="supplier">Supplier *</Label><PartySelect id="supplier" role="supplier" value={f.supplier_id || null} onChange={(v) => set("supplier_id", v ?? "")} placeholder="Search supplier" /></div>
             <RateBlock side="purchase" />
+            <AgreedParamInputs defs={defs} side="supplier" values={pv} onChange={setParam} />
+            <details className="rounded-md border p-3">
+              <summary className="cursor-pointer text-sm font-medium">More details</summary>
+              <div className="mt-3 space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1"><Label>Loading location</Label><Input value={f.loading_location ?? ""} onChange={(e) => set("loading_location", e.target.value)} /></div>
               <div className="space-y-1"><Label>Purchase date</Label><Input type="date" value={f.purchase_date ?? ""} onChange={(e) => set("purchase_date", e.target.value)} /></div>
               <div className="space-y-1 sm:col-span-2"><Label>Payment terms</Label><Input value={f.supplier_payment_terms ?? ""} onChange={(e) => set("supplier_payment_terms", e.target.value)} placeholder="e.g. 50% advance, balance on loading" /></div>
             </div>
-            <AgreedParamInputs defs={defs} side="supplier" values={pv} onChange={setParam} />
             <GstBlock p="p" />
+              </div>
+            </details>
           </div>
         </Section>
         <Section title="Buyer / Sales">
           <div className="space-y-3">
             <div className="space-y-1"><Label htmlFor="buyer">Buyer *</Label><PartySelect id="buyer" role="buyer" value={f.buyer_id || null} onChange={(v) => set("buyer_id", v ?? "")} placeholder="Search buyer" /></div>
             <RateBlock side="selling" />
+            <AgreedParamInputs defs={defs} side="buyer" values={pv} onChange={setParam} />
+            <details className="rounded-md border p-3">
+              <summary className="cursor-pointer text-sm font-medium">More details</summary>
+              <div className="mt-3 space-y-3">
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="space-y-1"><Label>Delivery location</Label><Input value={f.delivery_location ?? ""} onChange={(e) => set("delivery_location", e.target.value)} /></div>
               <div className="space-y-1"><Label>Delivery date</Label><Input type="date" value={f.delivery_date ?? ""} onChange={(e) => set("delivery_date", e.target.value)} /></div>
               <div className="space-y-1 sm:col-span-2"><Label>Payment terms</Label><Input value={f.buyer_payment_terms ?? ""} onChange={(e) => set("buyer_payment_terms", e.target.value)} placeholder="e.g. 15 days after delivery" /></div>
             </div>
-            <AgreedParamInputs defs={defs} side="buyer" values={pv} onChange={setParam} />
             <GstBlock p="s" />
+              </div>
+            </details>
           </div>
         </Section>
       </div>
-      <Section title="Remarks"><Textarea rows={2} value={f.remarks ?? ""} onChange={(e) => set("remarks", e.target.value)} /></Section>
-      <div className="flex justify-end gap-2">
+      <div className="sticky bottom-0 z-10 flex justify-end gap-2 border-t bg-background py-3">
         {onCancel && <Button variant="outline" onClick={onCancel}>Cancel</Button>}
         <Button onClick={() => void save()} disabled={busy}>{deal ? "Save changes" : "Create deal"}</Button>
       </div>

@@ -33,3 +33,5 @@
 - [ ] Broad unit choices including length, area, volume and custom commodity/parameter units
 - [ ] Show the selected product unit consistently in quantities, prices, Dashboard, reports and exports
 - [ ] Build the new platform on top of the imported ledger — waits on the user's description
+- [x] Apply approved deal form, payment form, truck entry, filter arrangement, dashboard and global payment changes (30 tests pass; signed-in layout checks pass)
+- [ ] Reorganise the Deal Ledger area — waits on the owner’s grouping choice for item 10

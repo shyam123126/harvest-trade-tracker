@@ -44,3 +44,5 @@ use the editor.
 - Commodity `quantity_unit` is a default snapshotted on each deal; existing deals keep their unit so Settings changes cannot reinterpret posted amounts. Only kg/quintal/mt use canonical kilogram fields and conversion; all other units use `supplier_quantity`/`buyer_quantity` and per-unit prices, with database views and posting sharing `deal_trade_amount`.
 - Standard and custom measuring-unit metadata lives in `src/lib/measurement-units.ts`; parameter unit suggestions are not an allow-list. Reports group quantities by unit and never sum unlike units into one total.
 - Commodities can be deleted only when no deal uses them (admins only); otherwise they are switched off so past deals keep their commodity.
+
+- AppShell owns the global payment dialog and mounts it only while open; page-specific dialogs are reserved for presets, avoiding duplicate entry controls and unnecessary data requests.

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { ArrowLeftRight, BookOpen, FileBarChart, Handshake, LayoutDashboard, LogOut, Settings, Users, Wallet, Wheat, Plus } from "lucide-react";
 import {
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { LoginScreen } from "./login-screen";
+import { PaymentDialog } from "./payment-form";
 
 const items = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
@@ -66,6 +67,7 @@ function AppSidebar() {
 
 export function AppShell({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
   const { session, loading } = useAuth();
+  const [paymentOpen, setPaymentOpen] = useState(false);
   if (loading) return <div className="grid min-h-screen place-items-center text-sm text-muted-foreground">Loading…</div>;
   if (!session) return <LoginScreen />;
   return (
@@ -78,12 +80,14 @@ export function AppShell({ title, actions, children }: { title: string; actions?
             <h1 className="min-w-0 flex-1 truncate text-base font-semibold">{title}</h1>
             <div className="flex shrink-0 items-center gap-2">
               {actions}
+              <Button size="sm" variant="outline" onClick={() => setPaymentOpen(true)} aria-label="Record payment"><Wallet className="h-4 w-4" /><span className="hidden sm:inline">Record payment</span></Button>
               <Button asChild size="sm"><Link to="/deals/new"><Plus className="h-4 w-4" /><span className="hidden sm:inline">New Deal</span></Link></Button>
             </div>
           </header>
           <main className="print-area flex-1 p-3 sm:p-5">{children}</main>
         </div>
       </div>
+      {paymentOpen && <PaymentDialog open={paymentOpen} onOpenChange={setPaymentOpen} />}
     </SidebarProvider>
   );
 }

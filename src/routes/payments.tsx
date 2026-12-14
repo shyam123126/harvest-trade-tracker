@@ -2,11 +2,10 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Download, Plus } from "lucide-react";
+import { Download } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/crm/app-shell";
 import { SettlementsList } from "@/components/crm/settlement-form";
-import { PaymentDialog } from "@/components/crm/payment-form";
 import { PaymentDetailDialog } from "@/components/crm/payment-detail";
 import { PeriodFilter } from "@/components/crm/period-filter";
 import { Empty, StatCard, StatusBadge } from "@/components/crm/ui-bits";
@@ -31,7 +30,6 @@ const IN_TYPES = ["buyer_receipt", "other_receipt"];
 function PaymentsBody() {
   const qc = useQueryClient();
   const payments = useQuery(q.payments());
-  const [open, setOpen] = useState(false);
   const [type, setType] = useState("all");
   const [text, setText] = useState("");
   const [p, setP] = useState<{ period: Period; from: string; to: string }>({ period: "all", from: "", to: "" });
@@ -81,7 +79,6 @@ function PaymentsBody() {
             { header: "Party", value: (x) => x.party_name }, { header: "Mode", value: (x) => labelize(x.mode) }, { header: "Account", value: (x) => x.account_name },
             { header: "Amount", value: (x) => n(x.amount) }, { header: "Allocated", value: (x) => n(x.allocated) }, { header: "Status", value: (x) => x.status },
           ], rows)}><Download className="h-4 w-4" />Excel</Button>
-          <Button size="sm" onClick={() => setOpen(true)}><Plus className="h-4 w-4" />Record payment</Button>
         </div>
       </div>
       {rows.length === 0 ? <Empty>No payments found. Record a payment or receipt to get started.</Empty> : (
@@ -103,7 +100,6 @@ function PaymentsBody() {
         </Table></div>
       )}
       <SettlementsList />
-      <PaymentDialog open={open} onOpenChange={setOpen} />
       <PaymentDetailDialog payment={selected} onClose={() => setSelected(null)} />
       <Dialog open={cancelId !== null} onOpenChange={(o) => { if (!o) setCancelId(null); }}>
         <DialogContent>

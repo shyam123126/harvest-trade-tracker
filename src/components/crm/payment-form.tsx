@@ -154,7 +154,31 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
             </Select></div>
           <div className="space-y-1"><Label>Party</Label><PartySelect value={party} onChange={(v) => { setParty(v); setAlloc({}); }} {...(t?.role ? { role: t.role } : {})} /></div>
           <div className="space-y-1"><Label htmlFor="pay-amount">Amount (₹)</Label><Input id="pay-amount" type="number" min={0} step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
-          <div className="space-y-1"><Label>Date</Label><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
+        </div>
+        {viaParty && <>
+          {party && <SettlementAllocationPanel title="This party's deals / trucks" items={openItems} values={alloc} onChange={setAlloc} amount={amt} loading={loadingItems} deals={deals.data ?? []} partyId={party} />}
+          {other && <SettlementAllocationPanel title="Other party's deals / trucks" items={otherItems} values={otherAlloc} onChange={setOtherAlloc} amount={amt} loading={loadingItems} deals={deals.data ?? []} partyId={other} />}
+        </>}
+        {party && !viaParty && (
+          <div className="rounded-md border p-3">
+            <div className="mb-2 flex items-center justify-between">
+              <p className="text-sm font-medium">Link to deals <span className="font-normal text-muted-foreground">(optional – leave blank to keep as advance)</span></p>
+              <Button type="button" size="sm" variant="outline" onClick={autoAllocate} disabled={!amt}>Auto-fill oldest first</Button>
+            </div>
+            {openItems.length === 0 ? <p className="text-xs text-muted-foreground">No open deals for this party.</p> : (
+              <div className="max-h-48 space-y-1 overflow-y-auto">
+                {openItems.map((it) => (
+                  <div key={it.key} className="grid grid-cols-[minmax(0,1fr)_auto_7rem] items-center gap-2 text-sm">
+                    <DealSummaryToggle label={it.label} deal={(deals.data ?? []).find((d) => d.id === it.key.split("|")[0])} partyId={party} /><span className="text-xs text-muted-foreground">due {inr(it.due)}</span>
+                    <Input className="h-8" type="number" min={0} step="0.01" value={alloc[it.key] ?? ""} onChange={(e) => setAlloc((p) => ({ ...p, [it.key]: e.target.value }))} />
+                  </div>
+                ))}
+              </div>
+            )}
+            <div role="status" className="sticky bottom-0 mt-3 rounded-md border bg-muted p-3 text-sm"><span>Allocated {inr(allocTotal)}</span><strong className="ml-3">{allocTotal > amt ? `Overallocated ${inr(allocTotal - amt)}` : `Unallocated advance ${inr(Math.max(amt - allocTotal, 0))}`}</strong></div>
+          </div>
+        )}
+        <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1"><Label>Mode</Label>
             <Select value={mode} onValueChange={(v) => setMode(v as typeof mode)}>
               <SelectTrigger aria-label="Payment mode"><SelectValue /></SelectTrigger>
@@ -177,31 +201,9 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
           </>}
           {mode === "upi" && <div className="space-y-1"><Label>UPI reference</Label><Input value={upi} onChange={(e) => setUpi(e.target.value)} /></div>}
           {(mode === "bank_transfer" || mode === "cheque") && <div className="space-y-1"><Label>Bank / cheque reference</Label><Input value={bankRef} onChange={(e) => setBankRef(e.target.value)} /></div>}
+          <div className="space-y-1"><Label>Date</Label><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
           <div className="space-y-1 sm:col-span-2"><Label>Remarks</Label><Textarea rows={2} value={remarks} onChange={(e) => setRemarks(e.target.value)} /></div>
         </div>
-        {viaParty && <>
-          {party && <SettlementAllocationPanel title="This party's deals / trucks" items={openItems} values={alloc} onChange={setAlloc} amount={amt} loading={loadingItems} deals={deals.data ?? []} partyId={party} />}
-          {other && <SettlementAllocationPanel title="Other party's deals / trucks" items={otherItems} values={otherAlloc} onChange={setOtherAlloc} amount={amt} loading={loadingItems} deals={deals.data ?? []} partyId={other} />}
-        </>}
-        {party && !viaParty && (
-          <div className="rounded-md border p-3">
-            <div className="mb-2 flex items-center justify-between">
-              <p className="text-sm font-medium">Link to deals <span className="font-normal text-muted-foreground">(optional – leave blank to keep as advance)</span></p>
-              <Button type="button" size="sm" variant="outline" onClick={autoAllocate} disabled={!amt}>Auto-fill oldest first</Button>
-            </div>
-            {openItems.length === 0 ? <p className="text-xs text-muted-foreground">No open deals for this party.</p> : (
-              <div className="max-h-48 space-y-1 overflow-y-auto">
-                {openItems.map((it) => (
-                  <div key={it.key} className="grid grid-cols-[minmax(0,1fr)_auto_7rem] items-center gap-2 text-sm">
-                    <DealSummaryToggle label={it.label} deal={(deals.data ?? []).find((d) => d.id === it.key.split("|")[0])} partyId={party} /><span className="text-xs text-muted-foreground">due {inr(it.due)}</span>
-                    <Input className="h-8" type="number" min={0} step="0.01" value={alloc[it.key] ?? ""} onChange={(e) => setAlloc((p) => ({ ...p, [it.key]: e.target.value }))} />
-                  </div>
-                ))}
-              </div>
-            )}
-            <p className="mt-2 text-xs text-muted-foreground">Allocated {inr(allocTotal)} · Unallocated advance {inr(Math.max(amt - allocTotal, 0))}</p>
-          </div>
-        )}
         <DialogFooter><Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button><Button onClick={() => void save()} disabled={busy}>Save</Button></DialogFooter>
       </DialogContent>
     </Dialog>
