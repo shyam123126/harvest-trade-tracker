@@ -20,6 +20,7 @@ afterEach(() => { cleanup(); rpc.mockClear(); });
 
 function mount(type: "supplier_payment" | "transporter_payment" | "buyer_receipt", partyId: string) {
   const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity, retry: false } } });
+  client.setQueryData(["parties"], [{ id: "X", name: "Buyer X" }, { id: "Y", name: "Seller Y" }]);
   client.setQueryData(["accounts"], [{ id: "cash", name: "Cash in Hand", kind: "cash", active: true }]);
   client.setQueryData(["deals"], [
     { id: "dealY", deal_no: "DL-Y", deal_date: "2026-12-02", supplier_id: "Y", buyer_id: "Z", supplier_balance: 50, buyer_balance: 80, status: "delivered" },
@@ -44,7 +45,7 @@ describe("payment window other-party allocations", () => {
     // Reading compact deal context must not reset either side's allocation amounts.
     fireEvent.click(within(own).getByRole("button", { name: "Details for DL-Y" }));
     fireEvent.click(within(other).getByRole("button", { name: "Details for DL-X1 · Buyer receivable" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Review" })); fireEvent.click(screen.getByRole("button", { name: "Confirm and save" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledOnce());
     expect(rpc).toHaveBeenCalledWith("create_settlement_batch", expect.objectContaining({
       _s: expect.objectContaining({ from_party_id: "X", to_party_id: "Y", amount: 50 }),
@@ -58,7 +59,7 @@ describe("payment window other-party allocations", () => {
     fireEvent.change(screen.getByLabelText("Who paid on our behalf"), { target: { value: "X" } });
     fireEvent.click(within(screen.getByRole("region", { name: "This party's deals / trucks" })).getByRole("button", { name: "Auto-fill oldest first" }));
     fireEvent.click(within(screen.getByRole("region", { name: "Other party's deals / trucks" })).getByRole("button", { name: "Auto-fill oldest first" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Review" })); fireEvent.click(screen.getByRole("button", { name: "Confirm and save" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("create_settlement_batch", expect.objectContaining({ _to_allocations: [{ deal_id: "dealY", truck_id: "truckT", amount: 50 }] })));
   });
   it("shows transporter trucks on the other side when X pays the transporter directly", async () => {
@@ -66,13 +67,23 @@ describe("payment window other-party allocations", () => {
     fireEvent.change(screen.getByLabelText("Who received the money"), { target: { value: "T" } });
     fireEvent.click(within(screen.getByRole("region", { name: "This party's deals / trucks" })).getByRole("button", { name: "Auto-fill oldest first" }));
     fireEvent.click(within(screen.getByRole("region", { name: "Other party's deals / trucks" })).getByRole("button", { name: "Auto-fill oldest first" }));
-    fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Review" })); fireEvent.click(screen.getByRole("button", { name: "Confirm and save" }));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("create_settlement_batch", expect.objectContaining({ _s: expect.objectContaining({ from_party_id: "X", to_party_id: "T" }), _to_allocations: [{ deal_id: "dealY", truck_id: "truckT", amount: 50 }] })));
   });
   it("does not save transporter money without truck allocations", async () => {
     mount("transporter_payment", "T");
     fireEvent.change(screen.getByLabelText("Who paid on our behalf"), { target: { value: "X" } });
-    fireEvent.click(screen.getByRole("button", { name: /^Save$/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Review" })); fireEvent.click(screen.getByRole("button", { name: "Confirm and save" }));
+    expect(rpc).not.toHaveBeenCalled();
+  });
+  it("shows the other party, amount and deal allocations for review before anything is saved", () => {
+    mount("supplier_payment", "Y");
+    fireEvent.change(screen.getByLabelText("Who paid on our behalf"), { target: { value: "X" } });
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    const summary = screen.getByRole("region", { name: "Payment summary" });
+    expect(summary).toHaveTextContent("Seller Y");
+    expect(summary).toHaveTextContent("Paid byBuyer X");
+    expect(summary).toHaveTextContent("₹50");
     expect(rpc).not.toHaveBeenCalled();
   });
 });

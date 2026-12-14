@@ -50,6 +50,8 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
   const accounts = useQuery(q.accounts());
   const deals = useQuery(q.deals());
   const trucks = useQuery(q.allTrucks());
+  const parties = useQuery(q.parties());
+  const [reviewing, setReviewing] = useState(false);
   const [type, setType] = useState<PaymentType>("supplier_payment");
   const [party, setParty] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
@@ -68,7 +70,7 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
     setType(preset?.type ?? "supplier_payment"); setParty(preset?.partyId ?? null);
     setAmount(preset?.amount ? String(preset.amount) : ""); setDate(today()); setMode("cash"); setUpi(""); setBankRef(""); setRemarks("");
     setAlloc(preset?.dealId && preset.amount ? { [`${preset.dealId}|${preset.truckId ?? ""}`]: String(preset.amount) } : {});
-    setOther(null); setOtherAlloc({});
+    setOther(null); setOtherAlloc({}); setReviewing(false);
     setClientRef(crypto.randomUUID());
   }, [open, preset]);
   const moneyAccounts = (accounts.data ?? []).filter((a) => ["cash", "bank", "financial"].includes(a.kind) && a.active);
@@ -142,6 +144,14 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
     onOpenChange(false);
   }
 
+  const partyName = (id: string | null) => (parties.data ?? []).find((p) => p.id === id)?.name ?? "—";
+  const modeLabel: Record<string, string> = { cash: "Cash", bank_transfer: "Bank transfer", upi: "UPI", cheque: "Cheque", party: "Other party (paid directly)", other: "Other" };
+  const allocLines = (values: Record<string, string>, items: { key: string; label: string }[]) =>
+    Object.entries(values).filter(([, v]) => Number(v) > 0).map(([k, v]) => ({ key: k, label: items.find((i) => i.key === k)?.label ?? "Deal", amount: Number(v) }));
+  const partyLines = allocLines(alloc, openItems);
+  const otherLines = allocLines(otherAlloc, otherItems);
+  const accountName = moneyAccounts.find((a) => a.id === account)?.name ?? "—";
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
@@ -204,7 +214,39 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
           <div className="space-y-1"><Label>Date</Label><Input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
           <div className="space-y-1 sm:col-span-2"><Label>Remarks</Label><Textarea rows={2} value={remarks} onChange={(e) => setRemarks(e.target.value)} /></div>
         </div>
-        <DialogFooter><Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button><Button onClick={() => void save()} disabled={busy}>Save</Button></DialogFooter>
+        {reviewing && (
+          <div role="region" aria-label="Payment summary" className="space-y-3 rounded-md border-2 border-primary/40 bg-muted/40 p-4 text-sm">
+            <p className="font-semibold">Check before saving</p>
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
+              <dt className="text-muted-foreground">Type</dt><dd>{t?.label ?? type}</dd>
+              <dt className="text-muted-foreground">Party</dt><dd className="font-medium">{partyName(party)}</dd>
+              <dt className="text-muted-foreground">Amount</dt><dd className="font-semibold">{inr(amt)}</dd>
+              <dt className="text-muted-foreground">Mode</dt><dd>{modeLabel[mode] ?? mode}</dd>
+              {viaParty
+                ? <><dt className="text-muted-foreground">{incoming ? "Paid directly to" : "Paid by"}</dt><dd className="font-medium">{partyName(other)}</dd></>
+                : <><dt className="text-muted-foreground">Account</dt><dd>{accountName}</dd></>}
+              <dt className="text-muted-foreground">Date</dt><dd>{date}</dd>
+              {(bankRef || upi) && <><dt className="text-muted-foreground">Reference</dt><dd>{[upi, bankRef].filter(Boolean).join(" · ")}</dd></>}
+              {remarks && <><dt className="text-muted-foreground">Remarks</dt><dd>{remarks}</dd></>}
+            </dl>
+            {[{ title: viaParty ? "This party's deals" : "Linked deals", lines: partyLines }, ...(viaParty ? [{ title: "Other party's deals", lines: otherLines }] : [])].map((g) => (
+              <div key={g.title}>
+                <p className="font-medium">{g.title}</p>
+                {g.lines.length === 0 ? <p className="text-muted-foreground">None — {inr(amt)} stays on the party account</p> : (
+                  <ul className="space-y-0.5">
+                    {g.lines.map((l) => <li key={l.key} className="flex justify-between gap-2"><span className="min-w-0 truncate">{l.label}</span><span className="tabular-nums">{inr(l.amount)}</span></li>)}
+                    {amt - g.lines.reduce((a, l) => a + l.amount, 0) > 0.001 && <li className="flex justify-between gap-2 text-muted-foreground"><span>Not linked to a deal</span><span>{inr(amt - g.lines.reduce((a, l) => a + l.amount, 0))}</span></li>}
+                  </ul>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        <DialogFooter>
+          {reviewing
+            ? <><Button variant="outline" onClick={() => setReviewing(false)}>Back to edit</Button><Button onClick={() => void save()} disabled={busy}>Confirm and save</Button></>
+            : <><Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button><Button onClick={() => { if (!party) { toast.error("Choose a party"); return; } if (!(amt > 0)) { toast.error("Enter an amount greater than zero"); return; } if (viaParty && !other) { toast.error(incoming ? "Choose the party who received the money" : "Choose the party who paid"); return; } setReviewing(true); }}>Review</Button></>}
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );
