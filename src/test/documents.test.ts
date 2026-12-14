@@ -8,3 +8,16 @@ it("accepts several PDF/PNG/JPEG files up to 2 MB and rejects larger or other fi
   expect(ok.map((f) => f.name)).toEqual(["proof.png", "slip.jpeg", "bill.pdf"]);
   expect(rejected).toHaveLength(2);
 });
+
+it("scrolling over a focused number box leaves its value unchanged", async () => {
+  const { render, fireEvent, cleanup } = await import("@testing-library/react");
+  const { createElement } = await import("react");
+  const { Input } = await import("@/components/ui/input");
+  const { getByLabelText } = render(createElement(Input, { type: "number", "aria-label": "Rate", defaultValue: "2150" }));
+  const box = getByLabelText("Rate") as HTMLInputElement;
+  box.focus();
+  fireEvent.wheel(box, { deltaY: 100 });
+  expect(document.activeElement).not.toBe(box);
+  expect(box.value).toBe("2150");
+  cleanup();
+});
