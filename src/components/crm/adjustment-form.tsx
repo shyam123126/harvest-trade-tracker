@@ -37,7 +37,7 @@ export function AdjustmentDialog({ open, onOpenChange, preset }: { open: boolean
     setClientRef(crypto.randomUUID());
   }, [open, preset]);
 
-  const live = (deals.data ?? []).filter((d) => d.status !== "cancelled");
+  const live = (deals.data ?? []).filter((d) => d.status !== "cancelled" && d.status !== "draft");
   const mine = party ? live.filter((d) => d.supplier_id === party || d.buyer_id === party || d.id === deal) : [];
   const dealOptions = mine.length > 0 ? mine : live;
   const amt = Number(amount) || 0;

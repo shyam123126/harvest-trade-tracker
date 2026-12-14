@@ -16,7 +16,7 @@ function NewDeal() {
   const qc = useQueryClient();
   return (
     <AppShell title="New Deal">
-      <DealForm onCancel={() => void nav({ to: "/deals" })} onSaved={(id) => { void qc.invalidateQueries({ queryKey: ["deals"] }); void nav({ to: "/deals/$dealId", params: { dealId: id } }); }} />
+      <DealForm onCancel={() => void nav({ to: "/deals" })} onSaved={(id) => { void qc.invalidateQueries(); void nav({ to: "/deals/$dealId", params: { dealId: id } }); }} />
     </AppShell>
   );
 }

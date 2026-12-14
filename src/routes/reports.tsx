@@ -58,7 +58,7 @@ function ReportsBody() {
 
   const { cols, rows, dated } = useMemo((): { cols: Col[]; rows: Row[]; dated: boolean } => {
     const range = periodRange(p.period, p.from, p.to);
-    const ds = (deals.data ?? []).filter((d) => d.status !== "cancelled" && inRange(d.deal_date, range));
+    const ds = (deals.data ?? []).filter((d) => d.status !== "cancelled" && d.status !== "draft" && inRange(d.deal_date, range));
     const dealById = new Map(ds.map((d) => [d.id, d]));
     const profitFields = {
       deals: () => 1, qty: (d: (typeof ds)[number]) => n(d.delivered_quantity), purchase: (d: (typeof ds)[number]) => n(d.purchase_amount),
@@ -102,7 +102,7 @@ function ReportsBody() {
         rows: sumBy((expenses.data ?? []).filter((e) => inRange(e.expense_date, range)), (e) => e.category_name ?? "—", { count: () => 1, taxable: (e) => n(e.taxable), tax: (e) => n(e.tax), total: (e) => n(e.total) }) };
       case "payments": return { dated: true, cols: [{ h: "Number", k: "no" }, { h: "Date", k: "date" }, { h: "Type", k: "type" }, { h: "Party", k: "party" }, { h: "Mode", k: "mode" }, { h: "Account", k: "account" },
         { h: "Received", k: "inn", t: "money" }, { h: "Paid", k: "out", t: "money" }],
-        rows: (payments.data ?? []).filter((x) => x.status !== "cancelled" && inRange(x.payment_date, range)).map((x) => { const isIn = x.payment_type === "buyer_receipt" || x.payment_type === "other_receipt"; return {
+        rows: (payments.data ?? []).filter((x) => x.status !== "cancelled" && x.status !== "draft" && inRange(x.payment_date, range)).map((x) => { const isIn = x.payment_type === "buyer_receipt" || x.payment_type === "other_receipt"; return {
           no: x.payment_no ?? "", date: fmtDate(x.payment_date), type: labelize(x.payment_type), party: x.party_name ?? "", mode: labelize(x.mode), account: x.account_name ?? "",
           inn: isIn ? n(x.amount) : 0, out: isIn ? 0 : n(x.amount) }; }) };
       case "cash": return { dated: false, cols: [{ h: "Account", k: "name" }, { h: "Type", k: "kind" }, { h: "Money in", k: "inn", t: "money" }, { h: "Money out", k: "out", t: "money" }, { h: "Balance", k: "bal", t: "money" }],

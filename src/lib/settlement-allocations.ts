@@ -6,7 +6,7 @@ export type SettlementAllocation = { deal_id: string | null; truck_id: string | 
 /** Relevant deal balances for the paying/receiving side, plus freight trucks we owe. */
 export function settlementItems(party: string | null, paying: boolean, deals: DealSummary[], trucks: TruckSummary[]): SettlementItem[] {
   if (!party) return [];
-  const live = deals.filter((d) => d.status !== "cancelled").sort((a, b) => (a.deal_date ?? "").localeCompare(b.deal_date ?? "") || (a.deal_no ?? "").localeCompare(b.deal_no ?? ""));
+  const live = deals.filter((d) => d.status !== "cancelled" && d.status !== "draft").sort((a, b) => (a.deal_date ?? "").localeCompare(b.deal_date ?? "") || (a.deal_no ?? "").localeCompare(b.deal_no ?? ""));
   const items = live.filter((d) => paying ? d.buyer_id === party : d.supplier_id === party).map((d) => ({
     key: `${d.id}|`, label: `${d.deal_no ?? ""} · ${paying ? "Buyer receivable" : "Seller payable"}`, due: n(paying ? d.buyer_balance : d.supplier_balance),
   }));

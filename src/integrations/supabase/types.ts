@@ -508,9 +508,9 @@ export type Database = {
       }
       deals: {
         Row: {
-          buyer_id: string
+          buyer_id: string | null
           buyer_payment_terms: string | null
-          commodity_id: string
+          commodity_id: string | null
           created_at: string
           created_by: string | null
           deal_date: string
@@ -546,15 +546,15 @@ export type Database = {
           selling_rate: number
           selling_rate_unit: Database["public"]["Enums"]["rate_unit"]
           status: Database["public"]["Enums"]["deal_status"]
-          supplier_id: string
+          supplier_id: string | null
           supplier_payment_terms: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
-          buyer_id: string
+          buyer_id?: string | null
           buyer_payment_terms?: string | null
-          commodity_id: string
+          commodity_id?: string | null
           created_at?: string
           created_by?: string | null
           deal_date?: string
@@ -590,14 +590,14 @@ export type Database = {
           selling_rate: number
           selling_rate_unit?: Database["public"]["Enums"]["rate_unit"]
           status?: Database["public"]["Enums"]["deal_status"]
-          supplier_id: string
+          supplier_id?: string | null
           supplier_payment_terms?: string | null
           updated_at?: string
         }
         Update: {
-          buyer_id?: string
+          buyer_id?: string | null
           buyer_payment_terms?: string | null
-          commodity_id?: string
+          commodity_id?: string | null
           created_at?: string
           created_by?: string | null
           deal_date?: string
@@ -633,7 +633,7 @@ export type Database = {
           selling_rate?: number
           selling_rate_unit?: Database["public"]["Enums"]["rate_unit"]
           status?: Database["public"]["Enums"]["deal_status"]
-          supplier_id?: string
+          supplier_id?: string | null
           supplier_payment_terms?: string | null
           updated_at?: string
         }

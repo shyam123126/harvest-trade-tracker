@@ -103,8 +103,8 @@ function Deals() {
             <TableBody>{rows.map((d) => (
               <TableRow key={d.id ?? ""}>
                 <TableCell><Link to="/deals/$dealId" params={{ dealId: d.id ?? "" }} className="font-medium text-primary">{d.deal_no}</Link><div className="text-xs text-muted-foreground">{fmtDate(d.deal_date)}</div></TableCell>
-                <TableCell>{d.commodity_name}</TableCell>
-                <TableCell className="text-sm">{d.supplier_name}<div className="text-xs text-muted-foreground">→ {d.buyer_name}</div></TableCell>
+                <TableCell>{d.commodity_name ?? "Not entered"}</TableCell>
+                <TableCell className="text-sm">{d.supplier_name ?? "Not entered"}<div className="text-xs text-muted-foreground">→ {d.buyer_name ?? "Not entered"}</div></TableCell>
                 <TableCell className="text-right tabular-nums">{quantityLabel(d.loaded_quantity, d.quantity_unit)}</TableCell>
                 <TableCell className="text-right tabular-nums">{quantityLabel(d.delivered_quantity, d.quantity_unit)}</TableCell>
                 <TableCell className="text-right"><Money v={d.purchase_amount} /></TableCell>

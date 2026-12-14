@@ -136,6 +136,37 @@ function DealBody() {
     );
   };
 
+  const editDialog = (
+<Dialog open={editOpen} onOpenChange={setEditOpen}>
+        <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
+          <DialogHeader><DialogTitle>Edit {d.deal_no}</DialogTitle></DialogHeader>
+          {raw.data ? <DealForm deal={raw.data} onCancel={() => setEditOpen(false)} onSaved={() => { setEditOpen(false); refresh(); }} /> : <p className="text-sm text-muted-foreground">Loading…</p>}
+        </DialogContent>
+      </Dialog>
+  );
+  if (d.status === "draft") return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h2 className="text-xl font-semibold">{d.deal_no}</h2><StatusBadge s="draft" /></div>
+        <Button onClick={() => setEditOpen(true)}>Continue editing</Button>
+      </div>
+      <p className="rounded-md border bg-muted p-3 text-sm">This is an unfinished draft. Your saved details are below. Continue editing to add more, then confirm when ready. No deal accounting is posted while it is a draft.</p>
+      <Section title="Saved draft details">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <Field label="Deal date">{fmtDate(d.deal_date)}</Field>
+          <Field label="Commodity">{d.commodity_name ?? "Not entered"}</Field>
+          <Field label="Supplier">{d.supplier_name ?? "Not entered"}</Field>
+          <Field label="Buyer">{d.buyer_name ?? "Not entered"}</Field>
+          <Field label="Purchase rate">{n(d.purchase_rate) > 0 ? inr(d.purchase_rate) : "Not entered"}</Field>
+          <Field label="Selling rate">{n(d.selling_rate) > 0 ? inr(d.selling_rate) : "Not entered"}</Field>
+          <Field label="Remarks">{d.remarks ?? "Not entered"}</Field>
+        </div>
+      </Section>
+      <Button variant="outline" asChild><Link to="/deals">Back to deals</Link></Button>
+      {editDialog}
+    </div>
+  );
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -147,8 +178,7 @@ function DealBody() {
           {(d.loading_location || d.delivery_location) && <p className="text-xs text-muted-foreground">{d.loading_location ?? "—"} to {d.delivery_location ?? "—"}</p>}
         </div>
         <div className="no-print flex flex-wrap items-center gap-2">
-          {d.status === "draft" && <Button size="sm" onClick={() => void setStatus({ status: "confirmed" }, "Deal confirmed")}>Confirm deal</Button>}
-          {!locked && d.status !== "completed" && d.status !== "draft" && (
+          {!locked && d.status !== "completed" && (
             <Button size="sm" variant="outline" onClick={() => void setStatus({ status: "completed", is_finalized: true }, "Deal marked completed", "Mark this deal as completed? Its profit becomes final.")}>Mark completed</Button>
           )}
           {!locked && <Button size="sm" variant="outline" onClick={() => setEditOpen(true)}><Pencil className="h-4 w-4" />Edit</Button>}
@@ -265,12 +295,7 @@ function DealBody() {
         </TabsContent>
       </Tabs>
 
-      <Dialog open={editOpen} onOpenChange={setEditOpen}>
-        <DialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
-          <DialogHeader><DialogTitle>Edit {d.deal_no}</DialogTitle></DialogHeader>
-          {raw.data ? <DealForm deal={raw.data} onCancel={() => setEditOpen(false)} onSaved={() => { setEditOpen(false); refresh(); }} /> : <p className="text-sm text-muted-foreground">Loading…</p>}
-        </DialogContent>
-      </Dialog>
+      {editDialog}
       <TruckDialog open={truckOpen} onOpenChange={setTruckOpen} dealId={dealId} truck={truckEdit} rateUnit={rateUnit.data ?? "quintal"} quantityUnit={d.quantity_unit ?? "quintal"} onSaved={refresh} />
       <ExpenseDialog open={expOpen} onOpenChange={setExpOpen} dealId={dealId} side={expSide} expense={expEdit} onSaved={refresh} />
       <Dialog open={!!proof} onOpenChange={(o) => { if (!o) setProof(null); }}>

@@ -141,6 +141,13 @@
       "when": 1797276298821,
       "tag": "0019_unrestricted_party_trade_roles",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797276634229,
+      "tag": "0020_partial_deal_drafts",
+      "breakpoints": true
     }
   ]
 }

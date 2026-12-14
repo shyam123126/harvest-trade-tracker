@@ -44,23 +44,26 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
   const pr = equivalentRates(Number(f.purchase_rate) || 0, (f.purchase_rate_unit ?? "quintal") as RateUnit);
   const sr = equivalentRates(Number(f.selling_rate) || 0, (f.selling_rate_unit ?? "quintal") as RateUnit);
   const comm = commodities.data?.find((c) => c.id === f.commodity_id);
-  const quantityUnit = deal?.quantity_unit ?? comm?.quantity_unit ?? "quintal";
+  const quantityUnit = deal && deal.status !== "draft" ? deal.quantity_unit : comm?.quantity_unit ?? deal?.quantity_unit ?? "quintal";
   const weightBased = isWeightUnit(quantityUnit);
   const previewQty = weightBased ? Number(f.expected_qty_kg) || 0 : Number(f.expected_quantity) || 0;
   const previewSpread = weightBased ? sr.perKg - pr.perKg : (Number(f.selling_rate) || 0) - (Number(f.purchase_rate) || 0);
   const showPreview = previewQty > 0 && Number(f.purchase_rate) > 0 && Number(f.selling_rate) > 0;
   const previewMargin = Math.round(previewQty * previewSpread * 100) / 100;
 
-  async function save() {
+  async function save(status = f.status ?? "confirmed") {
+    const drafting = status === "draft";
+    if (!drafting) {
     if (!f.commodity_id) { toast.error("Choose a commodity"); return; }
     if (!f.supplier_id) { toast.error("Choose a supplier"); return; }
     if (!f.buyer_id) { toast.error("Choose a buyer"); return; }
     if (!(Number(f.purchase_rate) > 0) || !(Number(f.selling_rate) > 0)) { toast.error("Enter purchase and selling rates"); return; }
     const missing = missingRequired(defs, pv);
     if (missing[0]) { toast.error(`Enter the agreed ${missing[0]}`); return; }
+    }
     setBusy(true);
     const { id: _id, deal_no: _n, created_at: _c, updated_at: _u, created_by: _b, ...payload } = f;
-    const clean = { ...Object.fromEntries(Object.entries(payload).map(([k, v]) => [k, v === "" ? null : v])), quantity_unit: quantityUnit } as Insert;
+    const clean = { ...Object.fromEntries(Object.entries(payload).map(([k, v]) => [k, v === "" ? null : v])), quantity_unit: quantityUnit, status, deal_date: f.deal_date || today() } as Insert;
     const res = deal
       ? await supabase.from("deals").update(clean).eq("id", deal.id).select("id").single()
       : await supabase.from("deals").insert(clean).select("id").single();
@@ -73,7 +76,7 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
       if (saved.error) toast.error(`Deal saved, but the parameters were not: ${saved.error.message}`);
     }
     setBusy(false);
-    toast.success(deal ? "Deal updated" : "Deal created");
+    toast.success(drafting ? "Draft saved — continue it later from Deals" : deal ? "Deal updated" : "Deal created");
     onSaved(res.data.id);
   }
 
@@ -120,7 +123,7 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1"><Label htmlFor="deal_date">Deal date *</Label><Input id="deal_date" type="date" value={f.deal_date ?? ""} onChange={(e) => set("deal_date", e.target.value)} /></div>
           <div className="space-y-1"><Label>Commodity *</Label>
-            <Select value={f.commodity_id || ""} onValueChange={(v) => { const selectedUnit = commodities.data?.find((c) => c.id === v)?.quantity_unit ?? "quintal"; setF((p) => ({ ...p, commodity_id: v, ...(!deal && (selectedUnit === "kg" || selectedUnit === "quintal" || selectedUnit === "mt") ? { purchase_rate_unit: selectedUnit, selling_rate_unit: selectedUnit } : {}) })); }}>
+            <Select value={f.commodity_id || ""} onValueChange={(v) => { const selectedUnit = commodities.data?.find((c) => c.id === v)?.quantity_unit ?? "quintal"; setF((p) => ({ ...p, commodity_id: v, ...((!deal || deal.status === "draft") && (selectedUnit === "kg" || selectedUnit === "quintal" || selectedUnit === "mt") ? { purchase_rate_unit: selectedUnit, selling_rate_unit: selectedUnit } : {}) })); }}>
               <SelectTrigger aria-label="Commodity"><SelectValue placeholder="Choose" /></SelectTrigger>
               <SelectContent>{(commodities.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>
             </Select></div>
@@ -134,9 +137,7 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
                 <SelectContent>{STATUSES.map((s) => <SelectItem key={s} value={s}>{s.replace(/_/g, " ")}</SelectItem>)}</SelectContent>
               </Select></div>
           )}
-          {!deal && (
-            <label className="flex items-end gap-2 pb-2 text-sm"><Switch checked={f.status === "draft"} onCheckedChange={(v) => set("status", v ? "draft" : "confirmed")} />Save as draft (no accounting yet)</label>
-          )}
+          {(!deal || deal.status === "draft") && <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-4">Missing details? Save draft, then reopen it from Deals to continue later. Required fields apply when confirming.</p>}
           <div className="space-y-1 sm:col-span-2 lg:col-span-4"><Label htmlFor="deal-remarks">Remarks</Label><Input id="deal-remarks" value={f.remarks ?? ""} onChange={(e) => set("remarks", e.target.value)} /></div>
         </div>
       </Section>
@@ -186,7 +187,8 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
           </p>
         )}
         {onCancel && <Button variant="outline" onClick={onCancel}>Cancel</Button>}
-        <Button onClick={() => void save()} disabled={busy}>{deal ? "Save changes" : "Create deal"}</Button>
+        {(!deal || deal.status === "draft") && <Button variant="outline" onClick={() => void save("draft")} disabled={busy}>Save draft</Button>}
+        <Button onClick={() => void save(f.status === "draft" ? "confirmed" : f.status ?? "confirmed")} disabled={busy}>{deal?.status === "draft" ? "Confirm deal" : deal ? "Save changes" : "Create deal"}</Button>
       </div>
     </div>
   );

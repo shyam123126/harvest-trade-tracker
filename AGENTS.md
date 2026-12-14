@@ -49,3 +49,5 @@ use the editor.
 - Documents are read through the `document_details` view (deal_ids/party_ids arrays) so a deal's or party's Documents tab also lists proofs attached to payments and settlements linked to it; uploads go through `src/lib/documents.ts`, which mirrors the bucket's 2 MB / file-type limits.
 
 - Party categories are historical metadata only: never require or edit them in party entry, or gate deal/payment selection on them; transaction sides and allocation membership determine trading roles.
+
+- Partial drafts persist in deals with nullable trading-party/commodity fields; deal_summary uses left joins, drafts resume through DealForm, and activation validation runs in both form and database without changing settled records.

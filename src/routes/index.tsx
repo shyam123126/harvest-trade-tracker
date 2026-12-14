@@ -29,7 +29,7 @@ function Dashboard() {
   const cash = useQuery(q.accountBalances());
   const trucks = useQuery(q.allTrucks());
 
-  const d = useMemo(() => (deals.data ?? []).filter((x) => x.status !== "cancelled" && inRange(x.deal_date, range)), [deals.data, range.from, range.to]);
+  const d = useMemo(() => (deals.data ?? []).filter((x) => x.status !== "cancelled" && x.status !== "draft" && inRange(x.deal_date, range)), [deals.data, range.from, range.to]);
   const sum = (k: (x: (typeof d)[number]) => number) => d.reduce((a, x) => a + k(x), 0);
   const realized = d.filter((x) => x.is_final);
   const pb = parties.data ?? [];
@@ -56,9 +56,9 @@ function Dashboard() {
     return [...totals].map(([unit, value]) => quantityLabel(value, unit)).join(" · ") || "0";
   };
 
-  const supplierPending = (deals.data ?? []).filter((x) => n(x.supplier_balance) > 0 && x.status !== "cancelled");
-  const buyerPending = (deals.data ?? []).filter((x) => n(x.buyer_balance) > 0 && x.status !== "cancelled");
-  const transportPending = (deals.data ?? []).filter((x) => n(x.transport_balance) > 0 && x.status !== "cancelled");
+  const supplierPending = (deals.data ?? []).filter((x) => n(x.supplier_balance) > 0 && x.status !== "cancelled" && x.status !== "draft");
+  const buyerPending = (deals.data ?? []).filter((x) => n(x.buyer_balance) > 0 && x.status !== "cancelled" && x.status !== "draft");
+  const transportPending = (deals.data ?? []).filter((x) => n(x.transport_balance) > 0 && x.status !== "cancelled" && x.status !== "draft");
 
   const transportersByDeal = new Map<string, string[]>();
   for (const t of trucks.data ?? []) {

@@ -4,6 +4,7 @@ import { rankParties } from "@/lib/party-ranking";
 const parties = [{ id: "a", name: "Anand", active: true }, { id: "b", name: "Bala", active: true }, { id: "c", name: "Chetan", active: true }, { id: "x", name: "Old", active: false }];
 const deals = [
   { supplier_id: "b", buyer_id: "a", status: "confirmed" }, { supplier_id: "b", buyer_id: "c", status: "delivered" },
+  { supplier_id: "a", buyer_id: "b", status: "draft" },
   { supplier_id: "c", buyer_id: "a", status: "confirmed" }, { supplier_id: "c", buyer_id: "a", status: "cancelled" },
 ];
 

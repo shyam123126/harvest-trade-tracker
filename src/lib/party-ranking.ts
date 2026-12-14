@@ -8,8 +8,8 @@ type T = { transporter_id: string | null; status: string | null };
 export function rankParties<X extends P>(parties: X[], role: PartyRole | undefined, deals: D[], trucks: T[]): { party: X; count: number }[] {
   const counts = new Map<string, number>();
   const bump = (id: string | null) => { if (id) counts.set(id, (counts.get(id) ?? 0) + 1); };
-  if (role === "supplier") deals.filter((d) => d.status !== "cancelled").forEach((d) => bump(d.supplier_id));
-  else if (role === "buyer") deals.filter((d) => d.status !== "cancelled").forEach((d) => bump(d.buyer_id));
+  if (role === "supplier") deals.filter((d) => d.status !== "cancelled" && d.status !== "draft").forEach((d) => bump(d.supplier_id));
+  else if (role === "buyer") deals.filter((d) => d.status !== "cancelled" && d.status !== "draft").forEach((d) => bump(d.buyer_id));
   else if (role === "transporter") trucks.filter((t) => t.status !== "cancelled").forEach((t) => bump(t.transporter_id));
   return parties.filter((p) => p.active)
     .map((party) => ({ party, count: counts.get(party.id ?? "") ?? 0 }))

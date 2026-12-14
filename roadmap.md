@@ -1,4 +1,6 @@
 # Roadmap
+- [x] Remove the draft toggle and place Save draft immediately left of Create deal in the bottom controls.
+- [ ] Save partial deals as drafts, reopen and resume them, enforce complete confirmation, and verify draft accounting isolation.
 - [x] Remove mandatory party categories across party entry, lists, filters, reports and deal/payment saves; verified category-free draft saving in the app and rollback-only payment regression checks.
 - [x] Restore the preview if the unfinished changes left genuine compilation errors
 - [x] Connect adjustments to deal, party and ledger screens

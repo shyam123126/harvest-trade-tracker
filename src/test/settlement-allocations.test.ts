@@ -5,6 +5,7 @@ import type { DealSummary, TruckSummary } from "@/lib/db";
 const deals = [
   { id: "d2", deal_no: "002", deal_date: "2026-12-02", buyer_id: "X", supplier_id: "Y", status: "delivered", buyer_balance: 60, supplier_balance: 50 },
   { id: "d1", deal_no: "001", deal_date: "2026-12-01", buyer_id: "X", supplier_id: "Z", status: "delivered", buyer_balance: 40, supplier_balance: 30 },
+  { id: "draft", buyer_id: "X", supplier_id: "Y", status: "draft", buyer_balance: 99, supplier_balance: 99 },
   { id: "cancelled", buyer_id: "X", supplier_id: "Y", status: "cancelled" },
 ] as DealSummary[];
 const trucks = [

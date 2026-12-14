@@ -28,7 +28,7 @@ const TYPES: { v: PaymentType; label: string; role?: PartyRole }[] = [
 /** Deals (or trucks, for transporters) of this party that a payment can be linked to. Key is `dealId|truckId`. */
 export function openItemsFor(type: PaymentType | null, party: string | null, deals: DealSummary[], trucks: TruckSummary[]): { key: string; label: string; due: number }[] {
   if (!party) return [];
-  const ds = deals.filter((d) => d.status !== "cancelled").sort((a, b) => (a.deal_date ?? "").localeCompare(b.deal_date ?? "") || (a.deal_no ?? "").localeCompare(b.deal_no ?? ""));
+  const ds = deals.filter((d) => d.status !== "cancelled" && d.status !== "draft").sort((a, b) => (a.deal_date ?? "").localeCompare(b.deal_date ?? "") || (a.deal_no ?? "").localeCompare(b.deal_no ?? ""));
   if (type === "supplier_payment") return ds.filter((d) => d.supplier_id === party).map((d) => ({ key: `${d.id}|`, label: d.deal_no ?? "", due: n(d.supplier_balance) }));
   if (type === "buyer_receipt") return ds.filter((d) => d.buyer_id === party).map((d) => ({ key: `${d.id}|`, label: d.deal_no ?? "", due: n(d.buyer_balance) }));
   if (type === "transporter_payment") return trucks.filter((x) => x.transporter_id === party && x.status !== "cancelled" && (x.payer ?? "us") === "us" && ds.some((d) => d.id === x.deal_id)).map((x) => ({
