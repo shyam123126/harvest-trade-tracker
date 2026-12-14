@@ -71,7 +71,7 @@ export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "qui
             </Select></div>
           {weightBased ? <>
           <div className="space-y-1"><Label htmlFor="freight">Agreed freight price per {unitLabel} (₹)</Label>
-            <Input id="freight" type="number" min={0} step="0.01" value={f.freight_rate ?? 0} onChange={(e) => set("freight_rate", Number(e.target.value))} />
+            <Input id="freight" type="number" min={0} step="0.01" value={f.freight_rate || ""} placeholder="0" onChange={(e) => set("freight_rate", Number(e.target.value))} />
           </div>
           <div className="space-y-1"><Label>Charge unit</Label>
             <Select value={unit} onValueChange={(v) => set("freight_rate_unit", v as RateUnit)}>

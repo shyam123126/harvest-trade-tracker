@@ -72,7 +72,7 @@ export function ExpenseDialog({ open, onOpenChange, dealId, side, expense, onSav
           <p className="text-xs text-muted-foreground sm:col-span-2">{settleHint(f.paid_by ?? "us", f.payer ?? "us")}</p>
           <label className="flex items-center gap-2 text-sm sm:col-span-2"><Switch checked={!!f.gst_applicable} onCheckedChange={(v) => set("gst_applicable", v)} />GST applicable</label>
           {f.gst_applicable && (<>
-            <div className="space-y-1"><Label>GST %</Label><Input type="number" min={0} max={100} value={f.gst_pct ?? 0} onChange={(e) => set("gst_pct", Number(e.target.value))} /></div>
+            <div className="space-y-1"><Label>GST %</Label><Input type="number" min={0} max={100} value={f.gst_pct || ""} placeholder="0" onChange={(e) => set("gst_pct", Number(e.target.value))} /></div>
             <label className="flex items-end gap-2 pb-2 text-sm"><Switch checked={!!f.tax_inclusive} onCheckedChange={(v) => set("tax_inclusive", v)} />Amount includes tax</label>
             <div className="space-y-1"><Label>Invoice no.</Label><Input value={f.invoice_no ?? ""} onChange={(e) => set("invoice_no", e.target.value)} /></div>
             <div className="space-y-1"><Label>Invoice date</Label><Input type="date" value={f.invoice_date ?? ""} onChange={(e) => set("invoice_date", e.target.value || null)} /></div>

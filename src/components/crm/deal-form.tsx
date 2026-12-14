@@ -85,7 +85,7 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
       <div className="space-y-1">
         <Label htmlFor={rk}>{side === "purchase" ? "Purchase rate *" : "Selling rate *"}</Label>
         <div className="flex gap-2">
-          <Input id={rk} type="number" min={0} step="0.01" value={f[rk] ?? 0} onChange={(e) => set(rk, Number(e.target.value))} />
+          <Input id={rk} type="number" min={0} step="0.01" value={f[rk] || ""} placeholder="0" onChange={(e) => set(rk, Number(e.target.value))} />
           {weightBased ? <Select value={f[uk] ?? "quintal"} onValueChange={(v) => set(uk, v as RateUnit)}>
             <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
             <SelectContent><SelectItem value="kg">₹ / Kilogram</SelectItem><SelectItem value="quintal">₹ / Quintal</SelectItem><SelectItem value="mt">₹ / Metric Ton</SelectItem></SelectContent>
@@ -100,7 +100,7 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
     <div className="grid gap-3 sm:grid-cols-3">
       <label className="flex items-center gap-2 text-sm sm:col-span-3"><Switch checked={!!f[`${p}_gst_applicable`]} onCheckedChange={(v) => set(`${p}_gst_applicable`, v)} />GST applicable</label>
       {f[`${p}_gst_applicable`] && (<>
-        <div className="space-y-1"><Label>GST %</Label><Input type="number" min={0} max={100} step="0.01" value={f[`${p}_gst_pct`] ?? 0} onChange={(e) => set(`${p}_gst_pct`, Number(e.target.value))} /></div>
+        <div className="space-y-1"><Label>GST %</Label><Input type="number" min={0} max={100} step="0.01" value={f[`${p}_gst_pct`] || ""} placeholder="0" onChange={(e) => set(`${p}_gst_pct`, Number(e.target.value))} /></div>
         <div className="space-y-1"><Label>Tax type</Label>
           <Select value={f[`${p}_gst_type`] ?? "intra"} onValueChange={(v) => set(`${p}_gst_type`, v as "intra" | "inter")}>
             <SelectTrigger><SelectValue /></SelectTrigger>
