@@ -32,7 +32,7 @@ import { isWeightUnit, quantityLabel, unitInfo, fromStoredQuantity } from "@/lib
 type Side = Database["public"]["Enums"]["expense_side"];
 type TruckRow = Database["public"]["Tables"]["deal_trucks"]["Row"];
 type ExpenseRow = Database["public"]["Tables"]["deal_expenses"]["Row"];
-const TABS = ["supplier", "buyer", "transport", "ledger"];
+const TABS = ["supplier", "buyer", "transport", "ledger", "activity", "documents"];
 const paidByLabel = (value: string | null | undefined) => value === "supplier" ? "Seller" : value === "buyer" ? "Buyer" : "Us";
 
 export const Route = createFileRoute("/deals/$dealId")({
@@ -169,7 +169,7 @@ function DealBody() {
       <Tabs value={active} onValueChange={(v) => void nav({ to: ".", search: { tab: v }, replace: true })}>
         <TabsList className="no-print">
           <TabsTrigger value="supplier">Supplier</TabsTrigger><TabsTrigger value="buyer">Buyer</TabsTrigger>
-          <TabsTrigger value="transport">Transportation</TabsTrigger><TabsTrigger value="ledger">Deal Ledger</TabsTrigger>
+          <TabsTrigger value="transport">Transportation</TabsTrigger><TabsTrigger value="ledger">Deal Ledger</TabsTrigger><TabsTrigger value="activity">Activity</TabsTrigger><TabsTrigger value="documents">Documents</TabsTrigger>
         </TabsList>
 
         <TabsContent value="supplier" forceMount className="deal-print-tab space-y-4">
@@ -250,9 +250,15 @@ function DealBody() {
 
         <TabsContent value="ledger" forceMount className="deal-print-tab space-y-4">
           <Section title="Deal ledger"><LedgerTable rows={led} showParty /></Section>
+        </TabsContent>
+
+        <TabsContent value="activity" forceMount className="deal-print-tab space-y-4">
           {expenseList("other", "Other expenses")}
           <AdjustmentsList dealId={dealId} locked={locked} />
           <SettlementsList dealId={dealId} locked={locked} preset={{ ...(d.buyer_id ? { fromPartyId: d.buyer_id } : {}), ...(d.supplier_id ? { toPartyId: d.supplier_id } : {}), fromDealId: dealId, toDealId: dealId }} />
+        </TabsContent>
+
+        <TabsContent value="documents" forceMount className="deal-print-tab space-y-4">
           <div className="no-print"><DocumentsPanel link={{ deal_id: dealId }} trucks={tr.map((t) => ({ id: t.id, vehicle_no: t.vehicle_no }))} /></div>
         </TabsContent>
       </Tabs>
