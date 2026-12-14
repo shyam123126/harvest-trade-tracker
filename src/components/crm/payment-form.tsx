@@ -157,7 +157,6 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
         </div>
         {viaParty && <>
           {party && <SettlementAllocationPanel title="This party's deals / trucks" items={openItems} values={alloc} onChange={setAlloc} amount={amt} loading={loadingItems} deals={deals.data ?? []} partyId={party} />}
-          {other && <SettlementAllocationPanel title="Other party's deals / trucks" items={otherItems} values={otherAlloc} onChange={setOtherAlloc} amount={amt} loading={loadingItems} deals={deals.data ?? []} partyId={other} />}
         </>}
         {party && !viaParty && (
           <div className="rounded-md border p-3">
@@ -193,6 +192,7 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
           {viaParty && <>
             <div className="space-y-1"><Label htmlFor="pay-other">{incoming ? "Paid directly to" : "Paid by (other party)"}</Label>
               <PartySelect id="pay-other" value={other} onChange={(v) => { setOther(v); setOtherAlloc({}); }} placeholder={incoming ? "Who received the money" : "Who paid on our behalf"} /></div>
+            {other && <div className="sm:col-span-2"><SettlementAllocationPanel title="Other party's deals / trucks" items={otherItems} values={otherAlloc} onChange={setOtherAlloc} amount={amt} loading={loadingItems} deals={deals.data ?? []} partyId={other} /></div>}
             <div className="space-y-1"><Label>Reference (optional)</Label><Input value={bankRef} onChange={(e) => setBankRef(e.target.value)} placeholder="UTR, cheque or bank reference" /></div>
             <p className="text-xs text-muted-foreground sm:col-span-2">{incoming
               ? "No cash or bank is used. This party owes us less, and what we owe the other party goes down by the same amount (or they owe us more)."
