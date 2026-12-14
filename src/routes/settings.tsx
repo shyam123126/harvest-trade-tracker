@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Plus, X } from "lucide-react";
+import { Plus, Trash2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/crm/app-shell";
 import { Section } from "@/components/crm/ui-bits";
@@ -98,6 +98,19 @@ function SettingsBody() {
       : supabase.from("commodity_parameters").insert({ commodity_id: commodityId, name, unit: par.unit.trim() || null, required: par.required });
     if (await run(res, "Parameter added")) setPar({ name: "", unit: "", required: false });
   }
+  async function removeCommodity(id: string, name: string) {
+    const used = await supabase.from("deals").select("id", { count: "exact", head: true }).eq("commodity_id", id);
+    if (used.error) { toast.error(used.error.message); return; }
+    if ((used.count ?? 0) > 0) { toast.error(`${name} has ${used.count} deal(s), so it can't be deleted. Turn it off instead.`); return; }
+    if (!window.confirm(`Delete the commodity "${name}"?`)) return;
+    const pd = await supabase.from("commodity_parameters").delete().eq("commodity_id", id);
+    if (pd.error) { toast.error(pd.error.message); return; }
+    const del = await supabase.from("commodities").delete().eq("id", id).select("id");
+    if (del.error) { toast.error(del.error.message); return; }
+    if (del.data.length === 0) { toast.error("Only an administrator can delete commodities"); return; }
+    toast.success("Commodity deleted");
+    void qc.invalidateQueries();
+  }
   async function removeParam(id: string, name: string) {
     if (!window.confirm(`Remove the parameter "${name}"?`)) return;
     const used = await supabase.from("deal_parameters").select("id", { count: "exact", head: true }).eq("parameter_id", id);
@@ -138,7 +151,8 @@ function SettingsBody() {
             <div className="flex items-center gap-2"><span className="flex-1 font-medium">{c.name}</span><span className="text-xs text-muted-foreground">{c.hsn_code ? `HSN ${c.hsn_code}` : ""}</span>
               <Button size="sm" variant="ghost" aria-expanded={openCom === c.id} onClick={() => { setOpenCom(openCom === c.id ? null : c.id); setPar({ name: "", unit: "", required: false }); }}>
                 Parameters ({(params.data ?? []).filter((p) => p.commodity_id === c.id && p.active).length})</Button>
-              <Switch checked={c.active} aria-label={`${c.name} active`} onCheckedChange={(v) => void run(supabase.from("commodities").update({ active: v }).eq("id", c.id), v ? "Commodity enabled" : "Commodity disabled")} /></div>
+              <Switch checked={c.active} aria-label={`${c.name} active`} onCheckedChange={(v) => void run(supabase.from("commodities").update({ active: v }).eq("id", c.id), v ? "Commodity enabled" : "Commodity disabled")} />
+              <Button size="icon" variant="ghost" aria-label={`Delete ${c.name}`} onClick={() => void removeCommodity(c.id, c.name)}><Trash2 className="h-4 w-4" /></Button></div>
             <div className="mt-2 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2">
               <span className="text-xs text-muted-foreground">Measuring unit</span>
               <QuantityUnitSelect value={c.quantity_unit} label={`Measuring unit for ${c.name}`} onChange={(v) => void run(supabase.from("commodities").update({ quantity_unit: v }).eq("id", c.id).select("id").single(), "Commodity unit saved; existing deals keep their unit")} />
