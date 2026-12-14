@@ -144,7 +144,7 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
         <Section title="Supplier / Purchase">
           <div className="space-y-3">
             <div className="space-y-1"><Label htmlFor="supplier">Supplier *</Label><PartySelect id="supplier" role="supplier" value={f.supplier_id || null} onChange={(v) => set("supplier_id", v ?? "")} placeholder="Search supplier" /></div>
-            <RateBlock side="purchase" />
+            {RateBlock({ side: "purchase" })}
             <AgreedParamInputs defs={defs} side="supplier" values={pv} onChange={setParam} />
             <details className="rounded-md border p-3">
               <summary className="cursor-pointer text-sm font-medium">More details</summary>
@@ -154,7 +154,7 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
               <div className="space-y-1"><Label>Purchase date</Label><Input type="date" value={f.purchase_date ?? ""} onChange={(e) => set("purchase_date", e.target.value)} /></div>
               <div className="space-y-1 sm:col-span-2"><Label>Payment terms</Label><Input value={f.supplier_payment_terms ?? ""} onChange={(e) => set("supplier_payment_terms", e.target.value)} placeholder="e.g. 50% advance, balance on loading" /></div>
             </div>
-            <GstBlock p="p" />
+            {GstBlock({ p: "p" })}
               </div>
             </details>
           </div>
@@ -162,7 +162,7 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
         <Section title="Buyer / Sales">
           <div className="space-y-3">
             <div className="space-y-1"><Label htmlFor="buyer">Buyer *</Label><PartySelect id="buyer" role="buyer" value={f.buyer_id || null} onChange={(v) => set("buyer_id", v ?? "")} placeholder="Search buyer" /></div>
-            <RateBlock side="selling" />
+            {RateBlock({ side: "selling" })}
             <AgreedParamInputs defs={defs} side="buyer" values={pv} onChange={setParam} />
             <details className="rounded-md border p-3">
               <summary className="cursor-pointer text-sm font-medium">More details</summary>
@@ -172,7 +172,7 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
               <div className="space-y-1"><Label>Delivery date</Label><Input type="date" value={f.delivery_date ?? ""} onChange={(e) => set("delivery_date", e.target.value)} /></div>
               <div className="space-y-1 sm:col-span-2"><Label>Payment terms</Label><Input value={f.buyer_payment_terms ?? ""} onChange={(e) => set("buyer_payment_terms", e.target.value)} placeholder="e.g. 15 days after delivery" /></div>
             </div>
-            <GstBlock p="s" />
+            {GstBlock({ p: "s" })}
               </div>
             </details>
           </div>

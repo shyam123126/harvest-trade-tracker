@@ -21,3 +21,14 @@ it("shows a negative margin when selling below purchase for a per-piece unit", (
   render(<DealForm deal={deal as never} onSaved={vi.fn()} />);
   expect(screen.getByTestId("margin-preview")).toHaveTextContent("-₹1,000");
 });
+
+it("keeps typing focus in the purchase rate box across keystrokes", async () => {
+  const { fireEvent } = await import("@testing-library/react");
+  const deal = { ...base, quantity_unit: "quintal", expected_qty_kg: 10000, purchase_rate: 0, purchase_rate_unit: "quintal", selling_rate: 0, selling_rate_unit: "quintal" };
+  render(<DealForm deal={deal as never} onSaved={vi.fn()} />);
+  const box = screen.getByLabelText("Purchase rate *");
+  box.focus();
+  fireEvent.change(box, { target: { value: "2" } });
+  expect(screen.getByLabelText("Purchase rate *")).toBe(box);
+  expect(document.activeElement).toBe(box);
+});
