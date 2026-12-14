@@ -134,6 +134,13 @@
       "when": 1797274427634,
       "tag": "0018_payment_proof_documents",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797276298821,
+      "tag": "0019_unrestricted_party_trade_roles",
+      "breakpoints": true
     }
   ]
 }

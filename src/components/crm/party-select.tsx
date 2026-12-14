@@ -68,7 +68,7 @@ export function PartySelect({ value, onChange, role, placeholder, id }: {
         </PopoverContent>
       </Popover>
       <Button type="button" variant="outline" size="icon" title="Add new party" onClick={() => setAdding(true)}><Plus className="h-4 w-4" /></Button>
-      <PartyFormDialog open={adding} onOpenChange={setAdding} defaultRoles={role ? [role] : []}
+      <PartyFormDialog open={adding} onOpenChange={setAdding}
         onSaved={(newId) => { void qc.invalidateQueries({ queryKey: ["parties"] }); onChange(newId); }} />
     </div>
   );

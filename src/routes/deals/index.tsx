@@ -73,7 +73,7 @@ function Deals() {
         </Select>
         <Select value={s.party ?? "all"} onValueChange={(v) => setS({ party: v === "all" ? undefined : v })}>
           <SelectTrigger className="h-9 w-full" aria-label="Party filter"><SelectValue /></SelectTrigger>
-          <SelectContent><SelectItem value="all">All suppliers & buyers</SelectItem>{(parties.data ?? []).filter((x) => (x.roles ?? []).some((r) => r === "supplier" || r === "buyer")).map((c) => <SelectItem key={c.id ?? ""} value={c.id ?? ""}>{c.name}</SelectItem>)}</SelectContent>
+          <SelectContent><SelectItem value="all">All parties</SelectItem>{(parties.data ?? []).map((c) => <SelectItem key={c.id ?? ""} value={c.id ?? ""}>{c.name}</SelectItem>)}</SelectContent>
         </Select>
         <Select value={s.status ?? "all"} onValueChange={(v) => setS({ status: v === "all" ? undefined : v })}>
           <SelectTrigger className="h-9 w-full" aria-label="Status filter"><SelectValue /></SelectTrigger>

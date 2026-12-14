@@ -1,4 +1,5 @@
 # Roadmap
+- [x] Remove mandatory party categories across party entry, lists, filters, reports and deal/payment saves; verified category-free draft saving in the app and rollback-only payment regression checks.
 - [x] Restore the preview if the unfinished changes left genuine compilation errors
 - [x] Connect adjustments to deal, party and ledger screens
 - [x] Open payment details from Payments; support safe allocation edits and documents

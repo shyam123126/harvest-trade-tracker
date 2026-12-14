@@ -47,3 +47,5 @@ use the editor.
 
 - AppShell owns the global payment dialog and mounts it only while open; page-specific dialogs are reserved for presets, avoiding duplicate entry controls and unnecessary data requests.
 - Documents are read through the `document_details` view (deal_ids/party_ids arrays) so a deal's or party's Documents tab also lists proofs attached to payments and settlements linked to it; uploads go through `src/lib/documents.ts`, which mirrors the bucket's 2 MB / file-type limits.
+
+- Party categories are historical metadata only: never require or edit them in party entry, or gate deal/payment selection on them; transaction sides and allocation membership determine trading roles.

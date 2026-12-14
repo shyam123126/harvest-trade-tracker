@@ -14,7 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { q, n, outstandingLabel } from "@/lib/db";
-import { fmtDate, inr, labelize } from "@/lib/format";
+import { fmtDate, inr } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 
 export const Route = createFileRoute("/parties/$partyId")({
@@ -36,18 +36,17 @@ function PartyBody() {
   if (party.isLoading) return <p className="text-sm text-muted-foreground">Loading party…</p>;
   const p = party.data;
   if (!p) return <Empty>This party could not be found. <Link to="/parties" className="text-primary">Back to Master Accounts</Link></Empty>;
-  const roles = p.party_roles.map((r) => r.role);
   const b = (balances.data ?? []).find((x) => x.id === partyId);
   const bal = n(b?.balance);
   const o = outstandingLabel(bal);
   const myDeals = (deals.data ?? []).filter((d) => d.supplier_id === partyId || d.buyer_id === partyId);
-  const payType = bal > 0 ? "buyer_receipt" : roles.includes("supplier") ? "supplier_payment" : roles.includes("transporter") ? "transporter_payment" : roles.includes("buyer") ? "buyer_receipt" : "other_payment";
+  const payType = bal > 0 ? "other_receipt" : "other_payment";
 
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <div className="flex flex-wrap items-center gap-2"><h2 className="text-xl font-semibold">{p.name}</h2>{roles.map((r) => <Badge key={r} variant="secondary">{labelize(r)}</Badge>)}{!p.active && <Badge variant="outline">Inactive</Badge>}</div>
+          <div className="flex flex-wrap items-center gap-2"><h2 className="text-xl font-semibold">{p.name}</h2>{!p.active && <Badge variant="outline">Inactive</Badge>}</div>
           <p className="mt-1 text-sm text-muted-foreground">{[p.city, p.state].filter(Boolean).join(", ") || "No address on file"}</p>
         </div>
         <div className="no-print flex flex-wrap gap-2">
@@ -93,7 +92,7 @@ function PartyBody() {
         <LedgerTable rows={ledger.data ?? []} opening={0} running showDeal />
       </Section>
       <div className="no-print"><DocumentsPanel link={{ party_id: partyId }} /></div>
-      <PartyFormDialog open={editOpen} onOpenChange={setEditOpen} party={p} roles={roles} onSaved={() => void qc.invalidateQueries()} />
+      <PartyFormDialog open={editOpen} onOpenChange={setEditOpen} party={p} onSaved={() => void qc.invalidateQueries()} />
       <PaymentDialog open={payOpen} onOpenChange={setPayOpen} preset={preset} />
     </div>
   );

@@ -82,9 +82,9 @@ function ReportsBody() {
         rows: sumBy(ds, (d) => `${d.buyer_name ?? "—"} · ${unitInfo(d.quantity_unit).short}`, { deals: () => 1, qty: (d) => n(d.delivered_quantity), total: (d) => n(d.sales_total), paid: (d) => n(d.buyer_received), due: (d) => n(d.buyer_balance) }) };
       case "receivable": case "payable": case "party_balances": {
         const list = (parties.data ?? []).filter((x) => key === "party_balances" ? Math.abs(n(x.balance)) > 0.005 : key === "receivable" ? n(x.balance) > 0.005 : n(x.balance) < -0.005);
-        return { dated: false, cols: [{ h: "Party", k: "name" }, { h: "Type", k: "type" }, { h: "City", k: "city" }, { h: "Mobile", k: "mobile" },
+        return { dated: false, cols: [{ h: "Party", k: "name" }, { h: "City", k: "city" }, { h: "Mobile", k: "mobile" },
           ...(key === "party_balances" ? [{ h: "Receivable", k: "rec", t: "money" as const }, { h: "Payable", k: "pay", t: "money" as const }] : [{ h: "Amount", k: key === "receivable" ? "rec" : "pay", t: "money" as const }])],
-          rows: list.map((x) => ({ name: x.name ?? "", type: (x.roles ?? []).map(labelize).join(", "), city: x.city ?? "", mobile: x.mobile ?? "", rec: Math.max(n(x.balance), 0), pay: Math.max(-n(x.balance), 0) })) };
+          rows: list.map((x) => ({ name: x.name ?? "", city: x.city ?? "", mobile: x.mobile ?? "", rec: Math.max(n(x.balance), 0), pay: Math.max(-n(x.balance), 0) })) };
       }
       case "freight": return { dated: true, cols: [{ h: "Transporter", k: "name" }, { h: "Trucks", k: "trucks", t: "num" }, { h: "Loaded quantity", k: "qty", t: "num" }, { h: "Freight", k: "freight", t: "money" }, { h: "Paid", k: "paid", t: "money" }, { h: "Balance due", k: "due", t: "money" }],
         rows: sumBy((trucks.data ?? []).filter((t) => t.status !== "cancelled" && dealById.has(t.deal_id)), (t) => `${t.transporter_name ?? "No transporter"} · ${unitInfo(dealById.get(t.deal_id)?.quantity_unit).short}`,
