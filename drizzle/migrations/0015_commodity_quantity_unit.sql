@@ -1,0 +1,2 @@
+alter table public.commodities add column if not exists quantity_unit text not null default 'quintal';
+alter table public.commodities add constraint commodities_quantity_unit_check check(quantity_unit in ('kg','quintal','mt'));

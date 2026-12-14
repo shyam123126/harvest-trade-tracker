@@ -1,0 +1,132 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1797267177606,
+      "tag": "0000_grain_crm_init",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797267197258,
+      "tag": "0001_adjustments_sample_tally",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797267216113,
+      "tag": "0002_sample_data_capital",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797267235194,
+      "tag": "0003_truck_freight_rate",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797267253475,
+      "tag": "0004_truck_freight_unit",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797267293862,
+      "tag": "0005_truck_summary_freight_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797267312031,
+      "tag": "0006_freight_unloaded_quantity",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797267336611,
+      "tag": "0007_expense_responsibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797267372265,
+      "tag": "0008_expense_payer",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797267391183,
+      "tag": "0009_ledger_paid_by_text",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797267410775,
+      "tag": "0010_ledger_cost_notes",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797267434515,
+      "tag": "0011_party_settlements",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797267453601,
+      "tag": "0012_commodity_parameters",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797267475400,
+      "tag": "0013_settlement_truck_allocations",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797267524193,
+      "tag": "0014_freight_settlement_roles",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797267573935,
+      "tag": "0015_commodity_quantity_unit",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797267600517,
+      "tag": "0016_generic_commodity_quantities",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797267632713,
+      "tag": "0017_kilogram_pricing_custom_units",
+      "breakpoints": true
+    }
+  ]
+}
