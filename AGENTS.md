@@ -59,6 +59,6 @@ use the editor.
 
 - Ledger "Particulars" text is rendered through `particulars()` in `ledger-table.tsx` (screen and export): one journal entry's description is shared by both parties' lines, so line-specific wording is applied there, never to amounts.
 
-- `truck_deductions` holds named deductions per truck, side and (optionally) deal item; the truck's existing quantity columns stay the chargeable figure (weighed − deductions) so views and postings are unchanged, and the weighed quantity is always derived as chargeable + deductions.
+- `truck_deductions` holds named deductions per truck, side and optional deal item; truck quantity columns stay the chargeable figure, so weighed = chargeable + deductions and views/postings are unchanged.
 
-- Freight by rate is charged on `freight_qty_kg` when typed, else on the seller's weighed load before deductions; `truck_freight_added_kg` supplies it to the `truck_freight_from_rate` trigger and to `truck_summary.freight_default_kg`, which the UI displays instead of adding weights itself.
+- Freight by rate uses `freight_qty_kg` when typed, else the seller's weighed load before deductions (`truck_freight_added_kg`); the UI shows `truck_summary.freight_default_kg` and never adds weights itself.
