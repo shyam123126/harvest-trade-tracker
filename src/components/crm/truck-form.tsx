@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { inr, today } from "@/lib/format";
 import { PartySelect } from "./party-select";
-import { isWeightUnit } from "@/lib/measurement-units";
+import { fromStoredQuantity, isWeightUnit, toStoredQuantity, unitInfo } from "@/lib/measurement-units";
 
 type Truck = Database["public"]["Tables"]["deal_trucks"]["Insert"];
 type RateUnit = Database["public"]["Enums"]["rate_unit"];
@@ -32,10 +32,14 @@ export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "qui
 }) {
   const [f, setF] = useState<Truck>({ deal_id: dealId, vehicle_no: "" });
   const [busy, setBusy] = useState(false);
+  // Weight the freight is charged on, typed in the deal's unit; empty follows the buyer's quantity.
+  const [fq, setFq] = useState("");
   const weightBased = isWeightUnit(quantityUnit);
+  const shown = (kgv: number) => String(Math.round(fromStoredQuantity(kgv, quantityUnit) * 1000) / 1000);
   useEffect(() => {
+    if (open) setFq(truck?.freight_qty_kg != null ? shown(Number(truck.freight_qty_kg)) : "");
     if (open) setF(truck ? { ...truck } : { deal_id: dealId, vehicle_no: "", loading_date: today(), status: "pending_loading", supplier_net_kg: 0, freight_rate: weightBased ? 0 : null, freight_amount: 0, freight_rate_unit: rateUnit, paid_by: "us", payer: "us", transport_by: "us" });
-  }, [open, truck, dealId, rateUnit, weightBased]);
+  }, [open, truck, dealId, rateUnit, weightBased]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = <K extends keyof Truck>(k: K, v: Truck[K]) => setF((p) => ({ ...p, [k]: v }));
 
   const ours = (f.transport_by ?? "us") === "us";
@@ -43,15 +47,20 @@ export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "qui
   const unit = (f.freight_rate_unit ?? rateUnit) as RateUnit;
   const perMetricTon = unit === "mt";
   const unitLabel = perMetricTon ? "metric ton" : unit === "kg" ? "kilogram" : "quintal";
-  const freightQty = f.freight_qty_kg ?? Number(f.buyer_net_kg ?? 0) + extraKg;
+  const buyerKg = Number(f.buyer_net_kg ?? 0) + extraKg;
+  const typedKg = fq.trim() === "" ? null : toStoredQuantity(Number(fq), quantityUnit);
+  // Same as the buyer's quantity means "follow it", so later changes in the Buyer tab still carry over.
+  const overrideKg = typedKg == null || Math.abs(typedKg - buyerKg) < 0.0005 ? null : typedKg;
+  const freightQty = overrideKg ?? buyerKg;
   const freight = Math.round((Number(f.freight_rate) || 0) * Number(freightQty) / (perMetricTon ? 1000 : unit === "kg" ? 1 : 100) * 100) / 100;
 
   async function save() {
     if (!f.vehicle_no.trim()) { toast.error("Vehicle number is required"); return; }
     if (f.status === "delivered" && (weightBased ? f.buyer_net_kg : f.buyer_quantity) == null) { toast.error("Enter the unloading quantity in the Buyer tab first"); return; }
+    if (ours && weightBased && typedKg != null && (!Number.isFinite(typedKg) || typedKg < 0)) { toast.error("Enter a valid chargeable weight for freight"); return; }
     setBusy(true);
     const { id, created_at: _c, updated_at: _u, ...payload } = f;
-    const clean = { ...payload, vehicle_no: f.vehicle_no.toUpperCase().trim() };
+    const clean = { ...payload, vehicle_no: f.vehicle_no.toUpperCase().trim(), ...(weightBased ? { freight_qty_kg: ours ? overrideKg : null } : {}) };
     const res = id ? await supabase.from("deal_trucks").update(clean).eq("id", id) : await supabase.from("deal_trucks").insert(clean);
     setBusy(false);
     if (res.error) { toast.error(res.error.message); return; }
@@ -89,7 +98,10 @@ export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "qui
               <SelectTrigger aria-label="Freight charge unit"><SelectValue /></SelectTrigger>
               <SelectContent>{UNITS.map((u) => <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>)}</SelectContent>
             </Select></div>
-          <p className="text-xs text-muted-foreground sm:col-span-2">Freight is worked out from the unloaded weight entered in the Buyer tab. Freight for this truck: {inr(freight)}.</p></> : <div className="space-y-1"><Label htmlFor="direct-freight">Agreed freight amount (₹)</Label><Input id="direct-freight" type="number" min={0} step="0.01" value={f.freight_amount || ""} placeholder="0" onChange={(e) => set("freight_amount", Number(e.target.value))} /></div>}
+          <div className="space-y-1 sm:col-span-2"><Label htmlFor="freight-weight">Chargeable weight for freight ({unitInfo(quantityUnit).short})</Label>
+            <Input id="freight-weight" type="number" min={0} step="0.001" value={fq !== "" ? fq : buyerKg > 0 ? shown(buyerKg) : ""} placeholder="Follows the buyer's quantity" onChange={(e) => setFq(e.target.value)} />
+            <p className="text-xs text-muted-foreground">{overrideKg == null ? "Taken from the quantity entered in the Buyer tab. Change it here if the transporter is paid on a different weight." : `Set by you. The buyer's quantity is ${shown(buyerKg)} ${unitInfo(quantityUnit).short}; clear this box to follow it again.`} Freight for this truck: {inr(freight)}.</p>
+          </div></> : <div className="space-y-1"><Label htmlFor="direct-freight">Agreed freight amount (₹)</Label><Input id="direct-freight" type="number" min={0} step="0.01" value={f.freight_amount || ""} placeholder="0" onChange={(e) => set("freight_amount", Number(e.target.value))} /></div>}
           <p className="text-xs text-muted-foreground sm:col-span-2">{settleHint(f.paid_by ?? "us", f.payer ?? "us")}</p>
           {(f.payer ?? "us") !== "us" && <details className="sm:col-span-2 rounded-md border p-3"><summary className="cursor-pointer text-sm font-medium">Payment responsibility</summary><div className="mt-3">
           <div className="space-y-1"><Label>Paid by</Label>
