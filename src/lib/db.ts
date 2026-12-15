@@ -9,6 +9,8 @@ export type PartyBalance = Pub["Views"]["party_balances"]["Row"];
 export type PaymentSummary = Pub["Views"]["payment_summary"]["Row"];
 export type AdjustmentSummary = Pub["Views"]["adjustment_summary"]["Row"];
 export type SettlementSummary = Pub["Views"]["settlement_summary"]["Row"];
+export type DealLine = Pub["Views"]["deal_item_summary"]["Row"];
+export type TruckItemDetail = Pub["Views"]["truck_item_details"]["Row"];
 export type CrossDue = Pub["Views"]["deal_cross_dues"]["Row"];
 export type Party = Pub["Tables"]["parties"]["Row"];
 export type Account = Pub["Tables"]["accounts"]["Row"];
@@ -63,6 +65,14 @@ export const q = {
     must(await supabase.from("commodity_parameters").select("*").order("name")) }),
   dealParams: (dealId: string) => queryOptions({ queryKey: ["deal-params", dealId], queryFn: async () =>
     must(await supabase.from("deal_parameters").select("*").eq("deal_id", dealId)) }),
+  dealItems: (dealId: string) => queryOptions({ queryKey: ["deal-items", dealId], queryFn: async () =>
+    must(await supabase.from("deal_items").select("*").eq("deal_id", dealId).order("sort_order").order("created_at")) }),
+  dealLines: (dealId: string) => queryOptions({ queryKey: ["deal-lines", dealId], queryFn: async () =>
+    must(await supabase.from("deal_item_summary").select("*").eq("deal_id", dealId).order("line_no")) }),
+  allDealLines: () => queryOptions({ queryKey: ["deal-lines", "all"], queryFn: async () =>
+    must(await supabase.from("deal_item_summary").select("deal_id, quantity_unit, loaded_quantity, delivered_quantity").order("deal_id").order("line_no")) }),
+  truckItems: (dealId: string) => queryOptions({ queryKey: ["truck-items", dealId], queryFn: async () =>
+    must(await supabase.from("truck_item_details").select("*").eq("deal_id", dealId)) }),
   categories: () => queryOptions({ queryKey: ["categories"], queryFn: async () =>
     must(await supabase.from("expense_categories").select("*").order("name")) }),
   documents: (filter: { deal_id?: string; party_id?: string; payment_id?: string; expense_id?: string; settlement_id?: string }) => queryOptions({

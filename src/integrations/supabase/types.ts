@@ -345,6 +345,92 @@ export type Database = {
           },
         ]
       }
+      deal_items: {
+        Row: {
+          commodity_id: string
+          created_at: string
+          deal_id: string
+          expected_quantity: number | null
+          id: string
+          p_gst_pct: number
+          p_hsn: string | null
+          p_tax_inclusive: boolean
+          purchase_rate: number
+          purchase_rate_unit: string | null
+          quantity_unit: string
+          s_gst_pct: number
+          s_hsn: string | null
+          s_tax_inclusive: boolean
+          selling_rate: number
+          selling_rate_unit: string | null
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          commodity_id: string
+          created_at?: string
+          deal_id: string
+          expected_quantity?: number | null
+          id?: string
+          p_gst_pct?: number
+          p_hsn?: string | null
+          p_tax_inclusive?: boolean
+          purchase_rate?: number
+          purchase_rate_unit?: string | null
+          quantity_unit?: string
+          s_gst_pct?: number
+          s_hsn?: string | null
+          s_tax_inclusive?: boolean
+          selling_rate?: number
+          selling_rate_unit?: string | null
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          commodity_id?: string
+          created_at?: string
+          deal_id?: string
+          expected_quantity?: number | null
+          id?: string
+          p_gst_pct?: number
+          p_hsn?: string | null
+          p_tax_inclusive?: boolean
+          purchase_rate?: number
+          purchase_rate_unit?: string | null
+          quantity_unit?: string
+          s_gst_pct?: number
+          s_hsn?: string | null
+          s_tax_inclusive?: boolean
+          selling_rate?: number
+          selling_rate_unit?: string | null
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deal_items_commodity_id_fkey"
+            columns: ["commodity_id"]
+            isOneToOne: false
+            referencedRelation: "commodities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_items_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deal_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_items_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deal_parameters: {
         Row: {
           actual_value: string | null
@@ -1634,6 +1720,59 @@ export type Database = {
           },
         ]
       }
+      truck_items: {
+        Row: {
+          buyer_quantity: number | null
+          created_at: string
+          deal_item_id: string
+          id: string
+          supplier_quantity: number
+          truck_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_quantity?: number | null
+          created_at?: string
+          deal_item_id: string
+          id?: string
+          supplier_quantity?: number
+          truck_id: string
+          updated_at?: string
+        }
+        Update: {
+          buyer_quantity?: number | null
+          created_at?: string
+          deal_item_id?: string
+          id?: string
+          supplier_quantity?: number
+          truck_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "truck_items_deal_item_id_fkey"
+            columns: ["deal_item_id"]
+            isOneToOne: false
+            referencedRelation: "deal_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "truck_items_truck_id_fkey"
+            columns: ["truck_id"]
+            isOneToOne: false
+            referencedRelation: "deal_trucks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "truck_items_truck_id_fkey"
+            columns: ["truck_id"]
+            isOneToOne: false
+            referencedRelation: "truck_summary"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_profiles: {
         Row: {
           created_at: string
@@ -1825,6 +1964,36 @@ export type Database = {
         ComputedFields: never
         Relationships: []
       }
+      deal_item_summary: {
+        Row: {
+          commodity_id: string | null
+          commodity_name: string | null
+          deal_id: string | null
+          delivered_quantity: number | null
+          expected_quantity: number | null
+          item_id: string | null
+          line_no: number | null
+          loaded_quantity: number | null
+          p_gst_pct: number | null
+          p_hsn: string | null
+          p_tax_inclusive: boolean | null
+          purchase_amount: number | null
+          purchase_rate: number | null
+          purchase_rate_unit: string | null
+          purchase_tax: number | null
+          quantity_unit: string | null
+          s_gst_pct: number | null
+          s_hsn: string | null
+          s_tax_inclusive: boolean | null
+          sales_amount: number | null
+          sales_tax: number | null
+          selling_rate: number | null
+          selling_rate_unit: string | null
+          shortage_quantity: number | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       deal_ledger: {
         Row: {
           created_at: string | null
@@ -1855,7 +2024,9 @@ export type Database = {
           buyer_received: number | null
           buyer_recovery: number | null
           buyer_settled_direct: number | null
+          commodity_count: number | null
           commodity_id: string | null
+          commodity_ids: string[] | null
           commodity_name: string | null
           created_at: string | null
           created_by: string | null
@@ -2492,6 +2663,65 @@ export type Database = {
           },
         ]
       }
+      truck_item_details: {
+        Row: {
+          buyer_quantity: number | null
+          commodity_id: string | null
+          commodity_name: string | null
+          deal_id: string | null
+          deal_item_id: string | null
+          id: string | null
+          quantity_unit: string | null
+          supplier_quantity: number | null
+          truck_id: string | null
+          vehicle_no: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "deal_items_commodity_id_fkey"
+            columns: ["commodity_id"]
+            isOneToOne: false
+            referencedRelation: "commodities"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_trucks_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deal_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "deal_trucks_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "truck_items_deal_item_id_fkey"
+            columns: ["deal_item_id"]
+            isOneToOne: false
+            referencedRelation: "deal_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "truck_items_truck_id_fkey"
+            columns: ["truck_id"]
+            isOneToOne: false
+            referencedRelation: "deal_trucks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "truck_items_truck_id_fkey"
+            columns: ["truck_id"]
+            isOneToOne: false
+            referencedRelation: "truck_summary"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       truck_summary: {
         Row: {
           buyer_net_kg: number | null
@@ -2586,6 +2816,32 @@ export type Database = {
         Args: { _from_allocations: Json; _s: Json; _to_allocations: Json }
         Returns: string[]
       }
+      deal_commodity_names: { Args: { _deal: string }; Returns: string }
+      deal_extra_note: {
+        Args: { _deal: string; _side: string }
+        Returns: string
+      }
+      deal_extra_totals: {
+        Args: { _deal: string }
+        Returns: {
+          est_margin: number
+          item_count: number
+          p_gross: number
+          p_tax: number
+          p_taxable: number
+          s_gross: number
+          s_tax: number
+          s_taxable: number
+        }[]
+      }
+      deal_item_amount: {
+        Args: { _item: string; _side: string }
+        Returns: number
+      }
+      deal_item_quantity: {
+        Args: { _item: string; _paired?: boolean; _side: string }
+        Returns: number
+      }
       deal_quantity: {
         Args: { _deal: string; _paired?: boolean; _side: string }
         Returns: number
@@ -2613,6 +2869,10 @@ export type Database = {
         Returns: boolean
       }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
+      item_unit_rate: {
+        Args: { _rate: number; _rate_unit: string; _unit: string }
+        Returns: number
+      }
       next_number: { Args: { _d: string; _prefix: string }; Returns: string }
       party_control: {
         Args: { _deal: string; _party: string }
@@ -2633,6 +2893,10 @@ export type Database = {
         Args: { _entry_id: string; _reason?: string }
         Returns: string
       }
+      set_deal_items: {
+        Args: { _deal: string; _items: Json }
+        Returns: undefined
+      }
       sync_deal_postings: { Args: { _deal_id: string }; Returns: undefined }
       sync_entry: {
         Args: {
@@ -2645,6 +2909,10 @@ export type Database = {
           _source_type: string
         }
         Returns: string
+      }
+      truck_extra_kg: {
+        Args: { _side: string; _truck: string }
+        Returns: number
       }
       weight_unit: { Args: { _unit: string }; Returns: boolean }
     }

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Paperclip, Pencil, Plus, Printer, Trash2 } from "lucide-react";
@@ -12,7 +12,7 @@ import { TruckDialog } from "@/components/crm/truck-form";
 import { ExpenseDialog } from "@/components/crm/expense-form";
 import { PaymentDialog, type PaymentPreset } from "@/components/crm/payment-form";
 import { AdjustmentsList } from "@/components/crm/adjustment-form";
-import { WeightDialog, type WeighMode, type WeighTruck } from "@/components/crm/weight-dialog";
+import { WeightDialog, type WeighItem, type WeighMode, type WeighTruck } from "@/components/crm/weight-dialog";
 import { DocumentsPanel } from "@/components/crm/documents-panel";
 import { SettlementsList } from "@/components/crm/settlement-form";
 import { DealParametersPanel } from "@/components/crm/deal-parameters";
@@ -24,7 +24,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { q, n, type DealSummary } from "@/lib/db";
+import { q, n, type DealLine, type DealSummary, type TruckSummary } from "@/lib/db";
+import { quantityByUnit } from "@/lib/deal-items";
 import { fmtDate, inr, kg, labelize, num } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { isWeightUnit, quantityLabel, unitInfo, fromStoredQuantity } from "@/lib/measurement-units";
@@ -32,7 +33,7 @@ import { isWeightUnit, quantityLabel, unitInfo, fromStoredQuantity } from "@/lib
 type Side = Database["public"]["Enums"]["expense_side"];
 type TruckRow = Database["public"]["Tables"]["deal_trucks"]["Row"];
 type ExpenseRow = Database["public"]["Tables"]["deal_expenses"]["Row"];
-const TABS = ["supplier", "buyer", "transport", "ledger", "activity", "documents"];
+const TABS = ["supplier", "buyer", "transport", "accounts", "ledger", "activity", "documents"];
 const paidByLabel = (value: string | null | undefined) => value === "supplier" ? "Seller" : value === "buyer" ? "Buyer" : "Us";
 
 export const Route = createFileRoute("/deals/$dealId")({
@@ -51,6 +52,8 @@ function DealBody() {
   const trucks = useQuery(q.trucks(dealId));
   const expenses = useQuery(q.expenses(dealId));
   const ledger = useQuery(q.dealLedger(dealId));
+  const dealLines = useQuery(q.dealLines(dealId));
+  const truckItems = useQuery(q.truckItems(dealId));
   const rateUnit = useQuery({
     queryKey: ["deal-rate-unit", dealId],
     queryFn: async () => {
@@ -67,7 +70,7 @@ function DealBody() {
   const [expEdit, setExpEdit] = useState<ExpenseRow | null>(null);
   const [payOpen, setPayOpen] = useState(false);
   const [proof, setProof] = useState<{ title: string; link: { expense_id: string; deal_id: string } } | null>(null);
-  const [weigh, setWeigh] = useState<{ mode: WeighMode; truck: WeighTruck } | null>(null);
+  const [weigh, setWeigh] = useState<{ mode: WeighMode; truck: WeighTruck; item?: WeighItem } | null>(null);
   const [preset, setPreset] = useState<PaymentPreset>({});
   const raw = useQuery({
     queryKey: ["deal", dealId, "raw"], enabled: editOpen,
@@ -84,6 +87,37 @@ function DealBody() {
   const tr = trucks.data ?? [];
   const ex = expenses.data ?? [];
   const led = ledger.data ?? [];
+  const lines = dealLines.data ?? [];
+  const extras = lines.filter((l) => l.item_id);
+  const multi = extras.length > 0;
+  const mainName = lines.find((l) => !l.item_id)?.commodity_name ?? d.commodity_name ?? "";
+  const ti = truckItems.data ?? [];
+  const loadOf = (truckId: string | null, itemId: string | null) => ti.find((x) => x.truck_id === truckId && x.deal_item_id === itemId);
+  /** Unloaded kilograms of the additional weight commodities on each truck; freight by rate follows total weight. */
+  const extraKg: Record<string, number> = {};
+  for (const x of ti) if (x.truck_id && isWeightUnit(x.quantity_unit)) extraKg[x.truck_id] = (extraKg[x.truck_id] ?? 0) + n(x.buyer_quantity) * unitInfo(x.quantity_unit).scale;
+  const weighTruck = (t: TruckSummary): WeighTruck => ({ id: t.id ?? "", vehicle_no: t.vehicle_no ?? "", supplier_net_kg: t.supplier_net_kg, buyer_net_kg: t.buyer_net_kg,
+    supplier_quantity: t.supplier_quantity, buyer_quantity: t.buyer_quantity, loading_date: t.loading_date, delivery_date: t.delivery_date, status: t.status });
+  /** Rows for the additional commodities carried by one truck, on the loading or unloading side. */
+  const extraRows = (t: TruckSummary, mode: WeighMode) => extras.map((l) => {
+    const row = loadOf(t.id, l.item_id);
+    const qty = mode === "loading" ? row?.supplier_quantity : row?.buyer_quantity;
+    const has = qty != null && n(qty) > 0;
+    const u = unitInfo(l.quantity_unit);
+    return (
+      <TableRow key={`${t.id}-${l.item_id}`} className="bg-muted/30">
+        <TableCell className="pl-8 text-sm">{l.commodity_name}</TableCell><TableCell />
+        <TableCell className="text-right tabular-nums">{has ? `${num(qty)} ${u.short}` : "—"}</TableCell>
+        <TableCell className="text-right tabular-nums">{has ? (u.weight ? num(n(qty) * u.scale) : u.short) : "—"}</TableCell>
+        <TableCell className="no-print text-right">{!locked && t.id && l.item_id && <Button size="sm" variant={has ? "ghost" : "outline"} aria-label={`${has ? "Edit" : "Enter"} ${l.commodity_name ?? ""} quantity for ${t.vehicle_no ?? ""}`}
+          onClick={() => setWeigh({ mode, truck: weighTruck(t), item: { deal_item_id: l.item_id ?? "", name: l.commodity_name ?? "", unit: l.quantity_unit ?? "quintal", supplier_quantity: row?.supplier_quantity ?? null, buyer_quantity: row?.buyer_quantity ?? null } })}>{has ? "Edit quantity" : "Enter quantity"}</Button>}</TableCell>
+      </TableRow>
+    );
+  });
+  const extraCell = (t: TruckSummary, side: "supplier" | "buyer") => extras.map((l) => {
+    const row = loadOf(t.id, l.item_id); const qty = side === "supplier" ? row?.supplier_quantity : row?.buyer_quantity;
+    return qty == null || (side === "supplier" && n(qty) === 0) ? null : <div key={l.item_id} className="whitespace-nowrap text-xs font-normal text-muted-foreground">{l.commodity_name} {quantityLabel(qty, l.quantity_unit)}</div>;
+  });
 
   function pay(p: PaymentPreset) { setPreset(p); setPayOpen(true); }
   function addExpense(side: Side) { setExpSide(side); setExpEdit(null); setExpOpen(true); }
@@ -188,11 +222,13 @@ function DealBody() {
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <StatCard label="Loaded quantity" value={quantityLabel(d.loaded_quantity, d.quantity_unit)} hint={`${n(d.truck_count)} truck(s)`} />
-        <StatCard label="Delivered quantity" value={quantityLabel(d.delivered_quantity, d.quantity_unit)} hint={`${n(d.delivered_trucks)} of ${n(d.truck_count)} delivered`} />
-        <StatCard label="Shortage" value={quantityLabel(d.shortage_quantity, d.quantity_unit)} hint={weightBased ? `${num(d.shortage_pct)}% of loaded` : "Loaded quantity less delivered quantity"} tone={n(d.shortage_quantity) > 0 ? "bad" : "neutral"} />
+        <StatCard label="Loaded quantity" value={multi ? quantityByUnit(lines.map((l) => ({ quantity_unit: l.quantity_unit, value: l.loaded_quantity }))) : quantityLabel(d.loaded_quantity, d.quantity_unit)} hint={`${n(d.truck_count)} truck(s)`} />
+        <StatCard label="Delivered quantity" value={multi ? quantityByUnit(lines.map((l) => ({ quantity_unit: l.quantity_unit, value: l.delivered_quantity }))) : quantityLabel(d.delivered_quantity, d.quantity_unit)} hint={`${n(d.delivered_trucks)} of ${n(d.truck_count)} delivered`} />
+        <StatCard label="Shortage" value={multi ? quantityByUnit(lines.map((l) => ({ quantity_unit: l.quantity_unit, value: l.shortage_quantity }))) : quantityLabel(d.shortage_quantity, d.quantity_unit)} hint={multi ? "Loaded less delivered, all commodities" : weightBased ? `${num(d.shortage_pct)}% of loaded` : "Loaded quantity less delivered quantity"} tone={(multi ? lines.some((l) => n(l.shortage_quantity) > 0) : n(d.shortage_quantity) > 0) ? "bad" : "neutral"} />
         <StatCard label={d.is_final ? "Net profit (final)" : "Net profit (estimate)"} value={inr(d.net_profit)} hint={`${num(d.margin_pct, 2)}% margin`} tone={n(d.net_profit) >= 0 ? "good" : "bad"} />
       </div>
+
+      {multi && <CommodityLines lines={lines} />}
 
       <Tabs value={active} onValueChange={(v) => void nav({ to: ".", search: { tab: v }, replace: true })}>
         <TabsList className="no-print">
@@ -201,16 +237,16 @@ function DealBody() {
         </TabsList>
 
         <TabsContent value="supplier" forceMount className="deal-print-tab space-y-4">
-          <PartySide d={d} side="supplier" locked={locked} onRateSaved={refresh} onPay={() => pay({ type: "supplier_payment", partyId: d.supplier_id ?? "", dealId, amount: Math.max(n(d.supplier_balance), 0) })} />
+          <PartySide d={d} side="supplier" mainName={mainName} extraCount={extras.length} locked={locked} onRateSaved={refresh} onPay={() => pay({ type: "supplier_payment", partyId: d.supplier_id ?? "", dealId, amount: Math.max(n(d.supplier_balance), 0) })} />
           <DealParametersPanel dealId={dealId} commodityId={d.commodity_id ?? ""} side="supplier" locked={locked} />
           <Section title="Loading quantities (purchase)" actions={!locked && <Button size="sm" variant="outline" onClick={() => { setTruckEdit(null); setTruckOpen(true); }}><Plus className="h-4 w-4" />Add truck</Button>}>
             {tr.length === 0 ? <Empty>Use Add truck above, then enter its loading quantity here.</Empty> : (
               <div className="overflow-x-auto"><Table>
                 <TableHeader><TableRow><TableHead>Vehicle</TableHead><TableHead>Date</TableHead><TableHead className="text-right">Quantity ({unit.short})</TableHead><TableHead className="text-right">{weightBased ? "kg" : "Unit"}</TableHead><TableHead className="no-print" /></TableRow></TableHeader>
                 <TableBody>{tr.map((t) => { const rawQty = weightBased ? t.supplier_net_kg : t.supplier_quantity; const v = weightBased ? fromStoredQuantity(n(rawQty), d.quantity_unit ?? "quintal") : rawQty; const has = v != null && n(v) > 0; return (
-                  <TableRow key={t.id}><TableCell className="font-medium">{t.vehicle_no}</TableCell><TableCell>{fmtDate(t.loading_date)}</TableCell>
+                  <Fragment key={t.id}><TableRow><TableCell className="font-medium">{t.vehicle_no}{multi && <span className="ml-2 text-xs font-normal text-muted-foreground">{mainName}</span>}</TableCell><TableCell>{fmtDate(t.loading_date)}</TableCell>
                     <TableCell className="text-right tabular-nums">{has ? num(v) : "—"}</TableCell><TableCell className="text-right tabular-nums">{has ? (weightBased ? num(rawQty) : unit.short) : "—"}</TableCell>
-                    <TableCell className="no-print text-right">{!locked && t.id && <Button size="sm" variant={has ? "ghost" : "default"} onClick={() => setWeigh({ mode: "loading", truck: { id: t.id ?? "", vehicle_no: t.vehicle_no ?? "", supplier_net_kg: t.supplier_net_kg, buyer_net_kg: t.buyer_net_kg, supplier_quantity: t.supplier_quantity, buyer_quantity: t.buyer_quantity, loading_date: t.loading_date, delivery_date: t.delivery_date } })}>{has ? "Edit quantity" : "Enter quantity"}</Button>}</TableCell></TableRow>
+                    <TableCell className="no-print text-right">{!locked && t.id && <Button size="sm" variant={has ? "ghost" : "default"} onClick={() => setWeigh({ mode: "loading", truck: weighTruck(t) })}>{has ? "Edit quantity" : "Enter quantity"}</Button>}</TableCell></TableRow>{extraRows(t, "loading")}</Fragment>
                 ); })}</TableBody>
               </Table></div>
             )}
@@ -220,16 +256,16 @@ function DealBody() {
         </TabsContent>
 
         <TabsContent value="buyer" forceMount className="deal-print-tab space-y-4">
-          <PartySide d={d} side="buyer" locked={locked} onRateSaved={refresh} onPay={() => pay({ type: "buyer_receipt", partyId: d.buyer_id ?? "", dealId, amount: Math.max(n(d.buyer_balance), 0) })} />
+          <PartySide d={d} side="buyer" mainName={mainName} extraCount={extras.length} locked={locked} onRateSaved={refresh} onPay={() => pay({ type: "buyer_receipt", partyId: d.buyer_id ?? "", dealId, amount: Math.max(n(d.buyer_balance), 0) })} />
           <DealParametersPanel dealId={dealId} commodityId={d.commodity_id ?? ""} side="buyer" locked={locked} />
           <Section title="Unloading quantities (sale)" actions={!locked && <Button size="sm" variant="outline" onClick={() => { setTruckEdit(null); setTruckOpen(true); }}><Plus className="h-4 w-4" />Add truck</Button>}>
             {tr.length === 0 ? <Empty>Use Add truck above, then enter its unloading quantity here.</Empty> : (
               <div className="overflow-x-auto"><Table>
                 <TableHeader><TableRow><TableHead>Vehicle</TableHead><TableHead>Date</TableHead><TableHead className="text-right">Quantity ({unit.short})</TableHead><TableHead className="text-right">{weightBased ? "kg" : "Unit"}</TableHead><TableHead className="no-print" /></TableRow></TableHeader>
                 <TableBody>{tr.map((t) => { const rawQty = weightBased ? t.buyer_net_kg : t.buyer_quantity; const v = weightBased ? fromStoredQuantity(n(rawQty), d.quantity_unit ?? "quintal") : rawQty; const has = v != null && n(v) > 0; return (
-                  <TableRow key={t.id}><TableCell className="font-medium">{t.vehicle_no}</TableCell><TableCell>{fmtDate(t.delivery_date)}</TableCell>
+                  <Fragment key={t.id}><TableRow><TableCell className="font-medium">{t.vehicle_no}{multi && <span className="ml-2 text-xs font-normal text-muted-foreground">{mainName}</span>}</TableCell><TableCell>{fmtDate(t.delivery_date)}</TableCell>
                     <TableCell className="text-right tabular-nums">{has ? num(v) : "—"}</TableCell><TableCell className="text-right tabular-nums">{has ? (weightBased ? num(rawQty) : unit.short) : "—"}</TableCell>
-                    <TableCell className="no-print text-right">{!locked && t.id && <Button size="sm" variant={has ? "ghost" : "default"} onClick={() => setWeigh({ mode: "unloading", truck: { id: t.id ?? "", vehicle_no: t.vehicle_no ?? "", supplier_net_kg: t.supplier_net_kg, buyer_net_kg: t.buyer_net_kg, supplier_quantity: t.supplier_quantity, buyer_quantity: t.buyer_quantity, loading_date: t.loading_date, delivery_date: t.delivery_date } })}>{has ? "Edit quantity" : "Enter quantity"}</Button>}</TableCell></TableRow>
+                    <TableCell className="no-print text-right">{!locked && t.id && <Button size="sm" variant={has ? "ghost" : "default"} onClick={() => setWeigh({ mode: "unloading", truck: weighTruck(t) })}>{has ? "Edit quantity" : "Enter quantity"}</Button>}</TableCell></TableRow>{extraRows(t, "unloading")}</Fragment>
                 ); })}</TableBody>
               </Table></div>
             )}
@@ -251,10 +287,10 @@ function DealBody() {
                     <TableRow key={t.id}>
                       <TableCell><div className="font-medium">{t.vehicle_no}</div><div className="text-xs text-muted-foreground">{t.lr_no ? `LR ${t.lr_no} · ` : ""}{fmtDate(t.loading_date)}</div></TableCell>
                       <TableCell>{t.transporter_name ?? "—"}</TableCell><TableCell><StatusBadge s={t.status} /></TableCell>
-                      <TableCell className="text-right tabular-nums">{num(weightBased ? fromStoredQuantity(n(t.supplier_net_kg), d.quantity_unit ?? "quintal") : t.supplier_quantity)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{(weightBased ? t.buyer_net_kg : t.buyer_quantity) == null ? "—" : num(weightBased ? fromStoredQuantity(n(t.buyer_net_kg), d.quantity_unit ?? "quintal") : t.buyer_quantity)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{num(weightBased ? fromStoredQuantity(n(t.supplier_net_kg), d.quantity_unit ?? "quintal") : t.supplier_quantity)}{extraCell(t, "supplier")}</TableCell>
+                      <TableCell className="text-right tabular-nums">{(weightBased ? t.buyer_net_kg : t.buyer_quantity) == null ? "—" : num(weightBased ? fromStoredQuantity(n(t.buyer_net_kg), d.quantity_unit ?? "quintal") : t.buyer_quantity)}{extraCell(t, "buyer")}</TableCell>
                       <TableCell className="text-right tabular-nums">{weightBased ? (t.shortage_kg == null ? "—" : `${num(t.shortage_kg)} kg (${num(t.shortage_pct)}%)`) : (t.shortage_quantity == null ? "—" : quantityLabel(t.shortage_quantity, d.quantity_unit))}</TableCell>
-                      <TableCell className="text-right tabular-nums whitespace-nowrap">{t.freight_rate == null ? "Direct amount" : <><div>{inr(t.freight_rate)} / {unitInfo(t.freight_rate_unit).short}</div><div className="text-xs font-normal text-muted-foreground">{quantityLabel(fromStoredQuantity(n(t.freight_qty_kg ?? t.buyer_net_kg), d.quantity_unit ?? "quintal"), d.quantity_unit)}</div></>}</TableCell>
+                      <TableCell className="text-right tabular-nums whitespace-nowrap">{t.freight_rate == null ? "Direct amount" : <><div>{inr(t.freight_rate)} / {unitInfo(t.freight_rate_unit).short}</div><div className="text-xs font-normal text-muted-foreground">{quantityLabel(fromStoredQuantity(t.freight_qty_kg != null ? n(t.freight_qty_kg) : n(t.buyer_net_kg) + (extraKg[t.id ?? ""] ?? 0), d.quantity_unit ?? "quintal"), d.quantity_unit)}</div></>}</TableCell>
                       <TableCell>{paidByLabel(t.paid_by)}{t.payer !== t.paid_by && <span className="block text-xs text-muted-foreground">paid by {paidByLabel(t.payer)}</span>}</TableCell>
                       <TableCell className="text-right tabular-nums">{inr(t.freight_amount)}</TableCell><TableCell className="text-right tabular-nums">{inr(t.freight_paid)}</TableCell>
                       <TableCell className="text-right tabular-nums">{inr(due)}</TableCell>
@@ -266,8 +302,8 @@ function DealBody() {
                     </TableRow>
                   ); })}
                   <TableRow className="font-semibold"><TableCell colSpan={3}>Total</TableCell>
-                    <TableCell className="text-right tabular-nums">{num(d.loaded_quantity)}</TableCell><TableCell className="text-right tabular-nums">{num(d.delivered_quantity)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{quantityLabel(d.shortage_quantity, d.quantity_unit)}</TableCell><TableCell /><TableCell /><TableCell className="text-right tabular-nums">{inr(d.freight_total)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{multi ? quantityByUnit(lines.map((l) => ({ quantity_unit: l.quantity_unit, value: l.loaded_quantity }))) : num(d.loaded_quantity)}</TableCell><TableCell className="text-right tabular-nums">{multi ? quantityByUnit(lines.map((l) => ({ quantity_unit: l.quantity_unit, value: l.delivered_quantity }))) : num(d.delivered_quantity)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{multi ? quantityByUnit(lines.map((l) => ({ quantity_unit: l.quantity_unit, value: l.shortage_quantity }))) : quantityLabel(d.shortage_quantity, d.quantity_unit)}</TableCell><TableCell /><TableCell /><TableCell className="text-right tabular-nums">{inr(d.freight_total)}</TableCell>
                     <TableCell className="text-right tabular-nums">{inr(d.transport_paid)}</TableCell><TableCell className="text-right tabular-nums">{inr(d.transport_balance)}</TableCell><TableCell className="no-print" /></TableRow>
                 </TableBody>
               </Table></div>
@@ -277,7 +313,7 @@ function DealBody() {
         </TabsContent>
 
         <TabsContent value="accounts" forceMount className="deal-print-tab space-y-4">
-          <DealBreakdown d={d} trucks={tr} expenses={ex} />
+          <DealBreakdown d={d} trucks={tr} expenses={ex} lines={lines} extraKg={extraKg} />
         </TabsContent>
 
         <TabsContent value="ledger" forceMount className="deal-print-tab space-y-4">
@@ -296,7 +332,7 @@ function DealBody() {
       </Tabs>
 
       {editDialog}
-      <TruckDialog open={truckOpen} onOpenChange={setTruckOpen} dealId={dealId} truck={truckEdit} rateUnit={rateUnit.data ?? "quintal"} quantityUnit={d.quantity_unit ?? "quintal"} onSaved={refresh} />
+      <TruckDialog open={truckOpen} onOpenChange={setTruckOpen} dealId={dealId} truck={truckEdit} rateUnit={rateUnit.data ?? "quintal"} quantityUnit={d.quantity_unit ?? "quintal"} extraKg={truckEdit?.id ? extraKg[truckEdit.id] ?? 0 : 0} onSaved={refresh} />
       <ExpenseDialog open={expOpen} onOpenChange={setExpOpen} dealId={dealId} side={expSide} expense={expEdit} onSaved={refresh} />
       <Dialog open={!!proof} onOpenChange={(o) => { if (!o) setProof(null); }}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
@@ -304,13 +340,47 @@ function DealBody() {
           {proof && <DocumentsPanel link={proof.link} />}
         </DialogContent>
       </Dialog>
-      <WeightDialog open={!!weigh} onOpenChange={(o) => { if (!o) setWeigh(null); }} mode={weigh?.mode ?? "loading"} truck={weigh?.truck ?? null} quantityUnit={d.quantity_unit ?? "quintal"} onSaved={refresh} />
+      <WeightDialog open={!!weigh} onOpenChange={(o) => { if (!o) setWeigh(null); }} mode={weigh?.mode ?? "loading"} truck={weigh?.truck ?? null} item={weigh?.item ?? null} quantityUnit={d.quantity_unit ?? "quintal"} onSaved={refresh} />
       <PaymentDialog open={payOpen} onOpenChange={setPayOpen} preset={preset} />
     </div>
   );
 }
 
-function PartySide({ d, side, locked, onRateSaved, onPay }: { d: DealSummary; side: "supplier" | "buyer"; locked: boolean; onRateSaved: () => void; onPay: () => void }) {
+/** Every commodity of the deal with its own quantities, rates and amounts (figures come from the database view). */
+function CommodityLines({ lines }: { lines: DealLine[] }) {
+  const rate = (v: number | null, u: string | null, q: string | null) => `${inr(v)} / ${unitInfo(u ?? q).singular}`;
+  return (
+    <Section title={`Commodities in this deal (${lines.length})`}>
+      <div className="overflow-x-auto"><Table>
+        <TableHeader><TableRow><TableHead>Commodity</TableHead><TableHead className="text-right">Expected</TableHead><TableHead className="text-right">Loaded</TableHead><TableHead className="text-right">Delivered</TableHead>
+          <TableHead className="text-right">Shortage</TableHead><TableHead className="text-right">Purchase rate</TableHead><TableHead className="text-right">Selling rate</TableHead>
+          <TableHead className="text-right">GST % (buy / sell)</TableHead><TableHead className="text-right">Purchase</TableHead><TableHead className="text-right">Sales</TableHead></TableRow></TableHeader>
+        <TableBody>
+          {lines.map((l) => (
+            <TableRow key={l.item_id ?? "main"}>
+              <TableCell className="font-medium">{l.commodity_name}{(l.p_hsn || l.s_hsn) && <div className="text-xs font-normal text-muted-foreground">HSN {l.p_hsn ?? l.s_hsn}</div>}</TableCell>
+              <TableCell className="text-right tabular-nums">{l.expected_quantity == null ? "—" : quantityLabel(l.expected_quantity, l.quantity_unit)}</TableCell>
+              <TableCell className="text-right tabular-nums">{quantityLabel(l.loaded_quantity, l.quantity_unit)}</TableCell>
+              <TableCell className="text-right tabular-nums">{quantityLabel(l.delivered_quantity, l.quantity_unit)}</TableCell>
+              <TableCell className="text-right tabular-nums">{quantityLabel(l.shortage_quantity, l.quantity_unit)}</TableCell>
+              <TableCell className="whitespace-nowrap text-right tabular-nums">{rate(l.purchase_rate, l.purchase_rate_unit, l.quantity_unit)}</TableCell>
+              <TableCell className="whitespace-nowrap text-right tabular-nums">{rate(l.selling_rate, l.selling_rate_unit, l.quantity_unit)}</TableCell>
+              <TableCell className="text-right tabular-nums">{num(l.p_gst_pct, 2)} / {num(l.s_gst_pct, 2)}</TableCell>
+              <TableCell className="text-right tabular-nums">{inr(l.purchase_amount)}</TableCell><TableCell className="text-right tabular-nums">{inr(l.sales_amount)}</TableCell>
+            </TableRow>
+          ))}
+          <TableRow className="font-semibold"><TableCell colSpan={8}>Total before GST</TableCell>
+            <TableCell className="text-right tabular-nums">{inr(lines.reduce((s, l) => s + n(l.purchase_amount), 0))}</TableCell>
+            <TableCell className="text-right tabular-nums">{inr(lines.reduce((s, l) => s + n(l.sales_amount), 0))}</TableCell></TableRow>
+        </TableBody>
+      </Table></div>
+      <p className="mt-2 text-xs text-muted-foreground">Enter each commodity's loaded quantity in the Supplier tab and its unloaded quantity in the Buyer tab, truck by truck. Rates and GST are changed with Edit.</p>
+    </Section>
+  );
+}
+
+function PartySide({ d, side, locked, onRateSaved, onPay, mainName = "", extraCount = 0 }: { d: DealSummary; side: "supplier" | "buyer"; locked: boolean; onRateSaved: () => void; onPay: () => void; mainName?: string; extraCount?: number }) {
+  const multi = extraCount > 0;
   const s = side === "supplier";
   const rate = s ? d.purchase_rate : d.selling_rate;
   const weightBased = isWeightUnit(d.quantity_unit);
@@ -322,10 +392,10 @@ function PartySide({ d, side, locked, onRateSaved, onPay }: { d: DealSummary; si
       actions={!locked && <Button size="sm" onClick={onPay}>{s ? "Pay supplier" : "Receive from buyer"}</Button>}>
       <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
         <Field label={s ? "Supplier" : "Buyer"}><Link to="/parties/$partyId" params={{ partyId: (s ? d.supplier_id : d.buyer_id) ?? "" }} className="text-primary">{s ? d.supplier_name : d.buyer_name}</Link></Field>
-        <Field label="Rate (editable)"><RateEditor dealId={d.id ?? ""} side={side} value={n(rate)} unit={unit} locked={locked} onSaved={onRateSaved} />{weightBased && <div className="mt-1 text-xs font-normal text-muted-foreground">{inr(s ? d.purchase_rate_qtl : d.selling_rate_qtl)}/Qtl · {inr(s ? d.purchase_rate_mt : d.selling_rate_mt)}/MT</div>}</Field>
-        <Field label={s ? "Quantity (supplier net)" : "Quantity (buyer net)"}>{quantityLabel(s ? d.loaded_quantity : d.delivered_quantity, d.quantity_unit)}{weightBased && <div className="text-xs font-normal text-muted-foreground">{kg(s ? d.loaded_kg : d.delivered_kg)}</div>}</Field>
-        <Field label={s ? "Purchase amount" : "Sales amount"}>{inr(s ? d.purchase_amount : d.sales_amount)}</Field>
-        <Field label="GST">{gstOn ? `${inr(s ? d.purchase_tax : d.sales_tax)} (${num(s ? d.p_gst_pct : d.s_gst_pct, 2)}%)` : "Not applicable"}</Field>
+        <Field label={multi ? `Rate · ${mainName} (editable)` : "Rate (editable)"}><RateEditor dealId={d.id ?? ""} side={side} value={n(rate)} unit={unit} locked={locked} onSaved={onRateSaved} />{weightBased && <div className="mt-1 text-xs font-normal text-muted-foreground">{inr(s ? d.purchase_rate_qtl : d.selling_rate_qtl)}/Qtl · {inr(s ? d.purchase_rate_mt : d.selling_rate_mt)}/MT</div>}</Field>
+        <Field label={multi ? `Quantity · ${mainName}` : s ? "Quantity (supplier net)" : "Quantity (buyer net)"}>{quantityLabel(s ? d.loaded_quantity : d.delivered_quantity, d.quantity_unit)}{weightBased && <div className="text-xs font-normal text-muted-foreground">{kg(s ? d.loaded_kg : d.delivered_kg)}</div>}</Field>
+        <Field label={multi ? (s ? `Purchase amount (all ${extraCount + 1} commodities)` : `Sales amount (all ${extraCount + 1} commodities)`) : s ? "Purchase amount" : "Sales amount"}>{inr(s ? d.purchase_amount : d.sales_amount)}</Field>
+        <Field label="GST">{multi ? (n(s ? d.purchase_tax : d.sales_tax) ? `${inr(s ? d.purchase_tax : d.sales_tax)} (each commodity at its own rate)` : "Not applicable") : gstOn ? `${inr(s ? d.purchase_tax : d.sales_tax)} (${num(s ? d.p_gst_pct : d.s_gst_pct, 2)}%)` : "Not applicable"}</Field>
         <Field label={s ? "Total payable" : "Total receivable"}>{inr(s ? d.purchase_total : d.sales_total)}</Field>
         <Field label={s ? "Paid so far" : "Received so far"}>{inr(s ? d.supplier_paid : d.buyer_received)}</Field>
         <Field label={s ? "Charges deducted" : "Charges added to bill"}>{inr(s ? d.supplier_recovery : d.buyer_recovery)}</Field>

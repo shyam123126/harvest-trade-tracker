@@ -28,6 +28,7 @@ function Dashboard() {
   const payments = useQuery(q.payments());
   const cash = useQuery(q.accountBalances());
   const trucks = useQuery(q.allTrucks());
+  const dealLines = useQuery(q.allDealLines());
 
   const d = useMemo(() => (deals.data ?? []).filter((x) => x.status !== "cancelled" && x.status !== "draft" && inRange(x.deal_date, range)), [deals.data, range.from, range.to]);
   const sum = (k: (x: (typeof d)[number]) => number) => d.reduce((a, x) => a + k(x), 0);
@@ -50,9 +51,11 @@ function Dashboard() {
     return [...m.entries()];
   }, [d]);
 
+  /** Every commodity line of the period's deals, so mixed deals count all their products. */
   const quantitySummary = (side: "loaded" | "delivered") => {
+    const ids = new Set(d.map((x) => x.id));
     const totals = new Map<string, number>();
-    for (const x of d) { const unit = x.quantity_unit ?? "quintal"; totals.set(unit, (totals.get(unit) ?? 0) + n(side === "loaded" ? x.loaded_quantity : x.delivered_quantity)); }
+    for (const l of dealLines.data ?? []) { if (!ids.has(l.deal_id)) continue; const unit = l.quantity_unit ?? "quintal"; totals.set(unit, (totals.get(unit) ?? 0) + n(side === "loaded" ? l.loaded_quantity : l.delivered_quantity)); }
     return [...totals].map(([unit, value]) => quantityLabel(value, unit)).join(" · ") || "0";
   };
 

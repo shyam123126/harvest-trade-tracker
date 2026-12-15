@@ -45,7 +45,7 @@ function Deals() {
     let r = (deals.data ?? []).filter((d) =>
       inRange(d.deal_date, range) &&
       (!s.status || d.status === s.status) && (!s.pay || d.payment_status === s.pay) &&
-      (!s.commodity || d.commodity_id === s.commodity) &&
+      (!s.commodity || d.commodity_id === s.commodity || (d.commodity_ids ?? []).includes(s.commodity)) &&
       (!s.party || d.supplier_id === s.party || d.buyer_id === s.party) &&
       (!term || [d.deal_no, d.supplier_name, d.buyer_name, d.loading_location, d.delivery_location].some((x) => (x ?? "").toLowerCase().includes(term))));
     if (s.sort === "profit") r = [...r].sort((a, b) => n(b.net_profit) - n(a.net_profit));

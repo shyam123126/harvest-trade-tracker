@@ -8,6 +8,13 @@
       "when": 1797337017710,
       "tag": "0000_restore_starting_records",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797337445463,
+      "tag": "0001_multi_commodity_deals",
+      "breakpoints": true
     }
   ]
 }

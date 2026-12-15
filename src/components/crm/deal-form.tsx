@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import type { Database } from "@/integrations/supabase/types";
+import type { Database, Json } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +15,8 @@ import { missingRequired, paramKey, type ParamSide } from "@/lib/parameters";
 import { AgreedParamInputs } from "./deal-parameters";
 import { PartySelect } from "./party-select";
 import { Section } from "./ui-bits";
+import { DealItemsEditor } from "./deal-items-editor";
+import { itemMargin, itemsProblem, type DealItemDraft } from "@/lib/deal-items";
 import { fromStoredQuantity, toStoredQuantity, isWeightUnit, unitInfo } from "@/lib/measurement-units";
 
 type Deal = Database["public"]["Tables"]["deals"]["Row"];
@@ -38,6 +40,16 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
     for (const r of savedParams.data) next[paramKey(r.side as ParamSide, r.parameter_id)] = r.agreed_value ?? "";
     setPv(next); setPvLoaded(true);
   }, [savedParams.data, pvLoaded]);
+  const savedItems = useQuery({ ...q.dealItems(deal?.id ?? ""), enabled: !!deal });
+  const [items, setItems] = useState<DealItemDraft[]>([]);
+  const [itemsLoaded, setItemsLoaded] = useState(false);
+  useEffect(() => {
+    if (itemsLoaded || !savedItems.data) return;
+    setItems(savedItems.data.map((r) => ({ id: r.id, commodity_id: r.commodity_id, quantity_unit: r.quantity_unit, expected_quantity: r.expected_quantity,
+      purchase_rate: r.purchase_rate, purchase_rate_unit: r.purchase_rate_unit ?? r.quantity_unit, selling_rate: r.selling_rate, selling_rate_unit: r.selling_rate_unit ?? r.quantity_unit,
+      p_gst_pct: r.p_gst_pct, p_tax_inclusive: r.p_tax_inclusive, p_hsn: r.p_hsn ?? "", s_gst_pct: r.s_gst_pct, s_tax_inclusive: r.s_tax_inclusive, s_hsn: r.s_hsn ?? "" })));
+    setItemsLoaded(true);
+  }, [savedItems.data, itemsLoaded]);
   const defs = (paramDefs.data ?? []).filter((d) => d.active && d.commodity_id === f.commodity_id);
   const setParam = (key: string, v: string) => setPv((p) => ({ ...p, [key]: v }));
   const set = <K extends keyof Insert>(k: K, v: Insert[K]) => setF((p) => ({ ...p, [k]: v }));
@@ -48,8 +60,10 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
   const weightBased = isWeightUnit(quantityUnit);
   const previewQty = weightBased ? Number(f.expected_qty_kg) || 0 : Number(f.expected_quantity) || 0;
   const previewSpread = weightBased ? sr.perKg - pr.perKg : (Number(f.selling_rate) || 0) - (Number(f.purchase_rate) || 0);
-  const showPreview = previewQty > 0 && Number(f.purchase_rate) > 0 && Number(f.selling_rate) > 0;
-  const previewMargin = Math.round(previewQty * previewSpread * 100) / 100;
+  const mainPreview = previewQty > 0 && Number(f.purchase_rate) > 0 && Number(f.selling_rate) > 0;
+  const pricedItems = items.filter((i) => Number(i.expected_quantity) > 0 && i.purchase_rate > 0 && i.selling_rate > 0);
+  const showPreview = mainPreview || pricedItems.length > 0;
+  const previewMargin = Math.round(((mainPreview ? previewQty * previewSpread : 0) + pricedItems.reduce((s, i) => s + itemMargin(i), 0)) * 100) / 100;
 
   async function save(status = f.status ?? "confirmed") {
     const drafting = status === "draft";
@@ -60,14 +74,28 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
     if (!(Number(f.purchase_rate) > 0) || !(Number(f.selling_rate) > 0)) { toast.error("Enter purchase and selling rates"); return; }
     const missing = missingRequired(defs, pv);
     if (missing[0]) { toast.error(`Enter the agreed ${missing[0]}`); return; }
+    const problem = itemsProblem(items);
+    if (problem) { toast.error(problem); return; }
     }
+    // A draft keeps only the lines whose commodity is chosen; the rest can be added when it is reopened.
+    const lines = items.filter((i) => i.commodity_id).map((i) => ({ ...i, p_hsn: i.p_hsn.trim(), s_hsn: i.s_hsn.trim() })) as unknown as Json;
+    const hasLines = items.some((i) => i.commodity_id) || (savedItems.data ?? []).length > 0;
     setBusy(true);
+    // Lines are saved before an existing deal so confirming it checks the rates just entered.
+    if (deal && hasLines) {
+      const li = await supabase.rpc("set_deal_items", { _deal: deal.id, _items: lines });
+      if (li.error) { setBusy(false); toast.error(li.error.message); return; }
+    }
     const { id: _id, deal_no: _n, created_at: _c, updated_at: _u, created_by: _b, ...payload } = f;
     const clean = { ...Object.fromEntries(Object.entries(payload).map(([k, v]) => [k, v === "" ? null : v])), quantity_unit: quantityUnit, status, deal_date: f.deal_date || today() } as Insert;
     const res = deal
       ? await supabase.from("deals").update(clean).eq("id", deal.id).select("id").single()
       : await supabase.from("deals").insert(clean).select("id").single();
     if (res.error || !res.data) { setBusy(false); toast.error(res.error?.message ?? "Could not save deal"); return; }
+    if (!deal && hasLines) {
+      const li = await supabase.rpc("set_deal_items", { _deal: res.data.id, _items: lines });
+      if (li.error) toast.error(`Deal saved, but its other commodities were not: ${li.error.message}. Open the deal and use Edit to add them.`);
+    }
     if (defs.length > 0) {
       const dealId = res.data.id;
       const rows = defs.flatMap((d) => (["supplier", "buyer"] as const).map((side) => ({
@@ -179,6 +207,7 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
           </div>
         </Section>
       </div>
+      <DealItemsEditor items={items} onChange={setItems} commodities={commodities.data ?? []} />
       <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-end gap-2 border-t bg-background py-3">
         {showPreview && (
           <p data-testid="margin-preview" className={`mr-auto text-sm ${previewMargin >= 0 ? "text-success" : "text-loss"}`}>

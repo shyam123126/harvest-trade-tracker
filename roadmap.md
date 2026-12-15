@@ -1,6 +1,5 @@
 # Roadmap
 - [x] Remove the draft toggle and place Save draft immediately left of Create deal in the bottom controls.
-- [ ] Deals with several commodities, each with its own quantity, unit and rates — waits on the owner's answers about trucks and GST
 - [x] Save partial deals as drafts, reopen and resume them, enforce complete confirmation; an empty draft saves and posts no ledger entries (rollback-only database check).
 - [x] Remove mandatory party categories across party entry, lists, filters, reports and deal/payment saves; verified category-free draft saving in the app and rollback-only payment regression checks.
 - [x] Restore the preview if the unfinished changes left genuine compilation errors
@@ -39,3 +38,6 @@
 - [ ] Build the new platform on top of the imported ledger — waits on the user's description
 - [x] Apply approved deal form, payment form, truck entry, filter arrangement, dashboard and global payment changes (30 tests pass; signed-in layout checks pass)
 - [x] Reorganise the Deal Ledger area into Ledger, Activity and Documents tabs
+- [x] Deals with several commodities: own quantity, unit, rates, GST % and HSN per commodity; mixed loads per truck; totals, tax, freight and ledger include every commodity (database trial + 48 tests pass)
+- [ ] Click through a two-commodity deal in the signed-in app — waits for the first account to be created
+- [ ] Report quantity columns and the dashboard's by-commodity table count only a deal's first commodity for mixed deals (money figures and the dashboard quantity cards are complete)

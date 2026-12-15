@@ -23,10 +23,12 @@ const UNITS: { value: RateUnit; label: string }[] = [
 ];
 
 /** Freight is entered as a charge per quintal / metric ton; the total follows the loading weight. */
-export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "quintal", onSaved, quantityUnit = "quintal" }: {
+export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "quintal", onSaved, quantityUnit = "quintal", extraKg = 0 }: {
   open: boolean; onOpenChange: (o: boolean) => void; dealId: string; truck?: Truck | null;
   rateUnit?: RateUnit; onSaved: () => void;
   quantityUnit?: string;
+  /** Unloaded kilograms of the deal's other weight commodities on this truck. */
+  extraKg?: number;
 }) {
   const [f, setF] = useState<Truck>({ deal_id: dealId, vehicle_no: "" });
   const [busy, setBusy] = useState(false);
@@ -39,7 +41,7 @@ export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "qui
   const unit = (f.freight_rate_unit ?? rateUnit) as RateUnit;
   const perMetricTon = unit === "mt";
   const unitLabel = perMetricTon ? "metric ton" : unit === "kg" ? "kilogram" : "quintal";
-  const freightQty = f.freight_qty_kg ?? f.buyer_net_kg ?? 0;
+  const freightQty = f.freight_qty_kg ?? Number(f.buyer_net_kg ?? 0) + extraKg;
   const freight = Math.round((Number(f.freight_rate) || 0) * Number(freightQty) / (perMetricTon ? 1000 : unit === "kg" ? 1 : 100) * 100) / 100;
 
   async function save() {

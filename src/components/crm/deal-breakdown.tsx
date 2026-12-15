@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { q, n, type DealSummary, type TruckSummary } from "@/lib/db";
+import { q, n, type DealLine, type DealSummary, type TruckSummary } from "@/lib/db";
 import { fmtDate, inr, kg } from "@/lib/format";
 import { Section } from "./ui-bits";
 import { isWeightUnit, unitInfo, quantityLabel } from "@/lib/measurement-units";
@@ -16,7 +16,8 @@ const perUnit = (u: string | null | undefined) => unitInfo(u).scale;
 const who = (v: string | null | undefined) => (v === "supplier" ? "Seller" : v === "buyer" ? "Buyer" : "Us");
 
 /** Profit summary and receivables/payables where every row opens the items and working behind its figure. */
-export function DealBreakdown({ d, trucks, expenses }: { d: DealSummary; trucks: TruckSummary[]; expenses: Expense[] }) {
+export function DealBreakdown({ d, trucks, expenses, lines = [], extraKg = {} }: { d: DealSummary; trucks: TruckSummary[]; expenses: Expense[]; lines?: DealLine[]; extraKg?: Record<string, number> }) {
+  const extras = lines.filter((l) => l.item_id);
   const adj = useQuery(q.adjustments({ deal_id: d.id ?? "" }));
   const cross = useQuery(q.crossDues(d.id ?? ""));
   const settled = useQuery(q.settlements({ deal_id: d.id ?? "" }));
@@ -28,7 +29,15 @@ export function DealBreakdown({ d, trucks, expenses }: { d: DealSummary; trucks:
     detail: `${fmtDate(e.expense_date)}${e.payee_name ? ` · paid to ${e.payee_name}` : ""}${n(e.tax) ? ` · ${inr(e.taxable)} + GST ${inr(e.tax)}` : ""}`,
     amount: n(e.total),
   }));
-  const weightLines = (side: "p" | "s"): Line[] => live.map((t) => {
+  /** One line per additional commodity: its total quantity across trucks × its own rate (before GST). */
+  const extraLines = (side: "p" | "s"): Line[] => extras.map((l) => {
+    const rateUnit = side === "p" ? l.purchase_rate_unit : l.selling_rate_unit;
+    return { label: l.commodity_name ?? "Commodity",
+      detail: `${quantityLabel(side === "p" ? l.loaded_quantity : l.delivered_quantity, l.quantity_unit)} × ${inr(side === "p" ? l.purchase_rate : l.selling_rate)} / ${unitInfo(rateUnit ?? l.quantity_unit).singular}`,
+      amount: n(side === "p" ? l.purchase_amount : l.sales_amount) };
+  });
+  const weightLines = (side: "p" | "s"): Line[] => [...mainLines(side), ...extraLines(side)];
+  const mainLines = (side: "p" | "s"): Line[] => live.map((t) => {
     const weightBased = isWeightUnit(d.quantity_unit);
     const w = weightBased ? (side === "p" ? n(t.supplier_net_kg) : n(t.buyer_net_kg)) : (side === "p" ? n(t.supplier_quantity) : n(t.buyer_quantity));
     const rate = side === "p" ? n(d.purchase_rate) : n(d.selling_rate);
@@ -37,7 +46,7 @@ export function DealBreakdown({ d, trucks, expenses }: { d: DealSummary; trucks:
     return { label: `Truck ${t.vehicle_no ?? ""}`, detail: w ? `${kg(w)} ÷ ${perUnit(u)} = ${(w / perUnit(u)).toLocaleString("en-IN")} ${unitWord(u)} × ${inr(rate)} / ${unitWord(u)}` : "weight not entered yet", amount: (w / perUnit(u)) * rate };
   });
   const freightLines = (filter: (t: TruckSummary) => boolean): Line[] => live.filter(filter).map((t) => {
-    const qty = n(t.freight_qty_kg ?? t.buyer_net_kg);
+    const qty = t.freight_qty_kg != null ? n(t.freight_qty_kg) : n(t.buyer_net_kg) + (extraKg[t.id ?? ""] ?? 0);
     return { label: `Freight ${t.vehicle_no ?? ""}${t.transporter_name ? ` · ${t.transporter_name}` : ""}`,
       detail: t.freight_rate != null ? `${kg(qty)} ÷ ${perUnit(t.freight_rate_unit)} × ${inr(t.freight_rate)} / ${unitWord(t.freight_rate_unit)} · borne by ${who(t.paid_by)}` : `entered directly · borne by ${who(t.paid_by)}`,
       amount: n(t.freight_amount) };
@@ -45,7 +54,8 @@ export function DealBreakdown({ d, trucks, expenses }: { d: DealSummary; trucks:
   const adjLines: Line[] = (adj.data ?? []).filter((a) => a.status !== "cancelled").map((a) => ({
     label: `${a.adj_no ?? "Adjustment"} — ${a.description ?? ""}`, detail: `${fmtDate(a.adj_date)} · ${a.treatment === "debit" ? "debit" : "credit"} ${a.party_name ?? ""}`,
     amount: a.treatment === "debit" ? n(a.amount) : -n(a.amount) }));
-  const gst = (applicable: boolean | null, pct: number | null, tax: number | null): Line[] => applicable ? [{ label: `GST ${n(pct)}%`, amount: n(tax) }] : [];
+  const gst = (applicable: boolean | null, pct: number | null, tax: number | null): Line[] =>
+    extras.length > 0 ? (n(tax) ? [{ label: "GST (each commodity at its own rate)", amount: n(tax) }] : []) : applicable ? [{ label: `GST ${n(pct)}%`, amount: n(tax) }] : [];
 
   /** Charges this side bears that someone else paid (+), less charges this side paid for someone else (−). */
   const recovery = (side: string): Line[] => [

@@ -101,7 +101,10 @@ function SettingsBody() {
   async function removeCommodity(id: string, name: string) {
     const used = await supabase.from("deals").select("id", { count: "exact", head: true }).eq("commodity_id", id);
     if (used.error) { toast.error(used.error.message); return; }
-    if ((used.count ?? 0) > 0) { toast.error(`${name} has ${used.count} deal(s), so it can't be deleted. Turn it off instead.`); return; }
+    const lines = await supabase.from("deal_items").select("id", { count: "exact", head: true }).eq("commodity_id", id);
+    if (lines.error) { toast.error(lines.error.message); return; }
+    const uses = (used.count ?? 0) + (lines.count ?? 0);
+    if (uses > 0) { toast.error(`${name} is used in ${uses} deal(s), so it can't be deleted. Turn it off instead.`); return; }
     if (!window.confirm(`Delete the commodity "${name}"?`)) return;
     const pd = await supabase.from("commodity_parameters").delete().eq("commodity_id", id);
     if (pd.error) { toast.error(pd.error.message); return; }

@@ -51,3 +51,5 @@ use the editor.
 - Party categories are historical metadata only: never require or edit them in party entry, or gate deal/payment selection on them; transaction sides and allocation membership determine trading roles.
 
 - Partial drafts persist in deals with nullable trading-party/commodity fields; deal_summary uses left joins, drafts resume through DealForm, and activation validation runs in both form and database without changing settled records.
+
+- A deal's own columns hold its first commodity; additional commodities live in `deal_items` (own unit, rates, GST %, HSN) and their per-truck loads in `truck_items`, both in the commodity's own unit. `deal_summary` money columns and `sync_deal_postings` include them via `deal_extra_totals`; per-commodity figures are read from `deal_item_summary`, and lines are saved atomically through `set_deal_items` so the UI never recomputes them.
