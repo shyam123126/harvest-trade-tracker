@@ -26,6 +26,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { q, n, type DealLine, type DealSummary, type TruckSummary } from "@/lib/db";
 import { quantityByUnit } from "@/lib/deal-items";
+import { directLines } from "@/lib/direct-payments";
 import { fmtDate, inr, kg, labelize, num } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { isWeightUnit, quantityLabel, unitInfo, fromStoredQuantity } from "@/lib/measurement-units";
@@ -397,6 +398,8 @@ function PartySide({ d, side, locked, onRateSaved, onPay, mainName = "", extraCo
   const gstOn = s ? d.p_gst_applicable : d.s_gst_applicable;
   // Paid on our behalf between parties: counts as paid to / received by us (view columns, already in the balance).
   const direct = n(s ? d.supplier_settled_direct : d.buyer_settled_direct);
+  const settled = useQuery(q.settlements({ deal_id: d.id ?? "" }));
+  const lines = directLines(settled.data ?? [], d.id ?? "", d.supplier_id, d.buyer_id, side);
   return (
     <Section title={s ? "Purchase from supplier" : "Sale to buyer"}
       actions={!locked && <Button size="sm" onClick={onPay}>{s ? "Pay supplier" : "Receive from buyer"}</Button>}>
@@ -407,7 +410,9 @@ function PartySide({ d, side, locked, onRateSaved, onPay, mainName = "", extraCo
         <Field label={multi ? (s ? `Purchase amount (all ${extraCount + 1} commodities)` : `Sales amount (all ${extraCount + 1} commodities)`) : s ? "Purchase amount" : "Sales amount"}>{inr(s ? d.purchase_amount : d.sales_amount)}</Field>
         <Field label="GST">{multi ? (n(s ? d.purchase_tax : d.sales_tax) ? `${inr(s ? d.purchase_tax : d.sales_tax)} (each commodity at its own rate)` : "Not applicable") : gstOn ? `${inr(s ? d.purchase_tax : d.sales_tax)} (${num(s ? d.p_gst_pct : d.s_gst_pct, 2)}%)` : "Not applicable"}</Field>
         <Field label={s ? "Total payable" : "Total receivable"}>{inr(s ? d.purchase_total : d.sales_total)}</Field>
-        <Field label={s ? "Paid so far" : "Received so far"}>{inr(n(s ? d.supplier_paid : d.buyer_received) + direct)}{Math.abs(direct) > 0.005 && <div className="text-xs font-normal text-muted-foreground">{inr(direct)} {s ? "paid directly by another party" : "paid directly to another party"}</div>}</Field>
+        <Field label={s ? "Paid so far" : "Received so far"}>{inr(n(s ? d.supplier_paid : d.buyer_received) + direct)}{lines.length > 0 ? lines.map((l) => (
+          <div key={l.id} className="text-xs font-normal text-muted-foreground">{inr(l.amount)} {s ? "paid directly by" : "paid directly to"} {l.partyName}{l.dealId && <> for <Link to="/deals/$dealId" params={{ dealId: l.dealId }} search={{ tab: s ? "buyer" : "supplier" }} className="text-primary">{l.dealNo}</Link></>}</div>
+        )) : Math.abs(direct) > 0.005 && <div className="text-xs font-normal text-muted-foreground">{inr(direct)} {s ? "paid directly by another party" : "paid directly to another party"}</div>}</Field>
         <Field label={s ? "Charges deducted" : "Charges added to bill"}>{inr(s ? d.supplier_recovery : d.buyer_recovery)}</Field>
         <Field label="Balance due"><span className={balance > 0.005 ? (s ? "text-loss" : "text-success") : undefined}>{inr(balance)}</span></Field>
         <Field label="Invoice">{(s ? d.p_invoice_no : d.s_invoice_no) ?? "—"}{(s ? d.p_invoice_date : d.s_invoice_date) ? ` · ${fmtDate(s ? d.p_invoice_date : d.s_invoice_date)}` : ""}</Field>
