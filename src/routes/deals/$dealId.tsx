@@ -144,6 +144,14 @@ function DealBody() {
     toast.success(msg); refresh();
   }
 
+  /** In a deal with several commodities: which of them share an expense and how it is split. */
+  const shareNote = (e: { share_commodity_ids: string[] | null; split_basis: string | null }) => {
+    const names = [...new Map(lines.filter((l) => l.commodity_id).map((l) => [l.commodity_id ?? "", l.commodity_name ?? ""])).entries()];
+    if (names.length < 2) return null;
+    const picked = names.filter(([id]) => (e.share_commodity_ids ?? []).includes(id));
+    const many = picked.length === 0 || picked.length > 1;
+    return <span className="block text-xs text-muted-foreground">{picked.length === 0 ? "All commodities" : picked.map(([, nm]) => nm).join(", ")}{many ? ` · by ${e.split_basis === "quantity" ? "quantity" : "value"}` : ""}</span>;
+  };
   const expenseList = (side: Side, title: string) => {
     const rows = ex.filter((e) => e.side === side);
     return (
@@ -154,7 +162,7 @@ function DealBody() {
               <TableHead className="text-right">Amount</TableHead><TableHead className="text-right">GST</TableHead><TableHead className="text-right">Total</TableHead><TableHead className="no-print" /></TableRow></TableHeader>
             <TableBody>{rows.map((e) => (
               <TableRow key={e.id}>
-                <TableCell className="whitespace-nowrap">{fmtDate(e.expense_date)}</TableCell><TableCell>{e.category_name}</TableCell>
+                <TableCell className="whitespace-nowrap">{fmtDate(e.expense_date)}</TableCell><TableCell>{e.category_name}{shareNote(e)}</TableCell>
                 <TableCell>{e.payee_name ?? "—"}</TableCell><TableCell>{paidByLabel(e.paid_by)}{e.payer !== e.paid_by && <span className="block text-xs text-muted-foreground">paid by {paidByLabel(e.payer)}</span>}</TableCell><TableCell>{e.description}</TableCell>
                 <TableCell className="text-right tabular-nums">{inr(e.taxable)}</TableCell><TableCell className="text-right tabular-nums">{inr(e.tax)}</TableCell>
                 <TableCell className="text-right tabular-nums">{inr(e.total)}</TableCell>

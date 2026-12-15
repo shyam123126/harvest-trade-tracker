@@ -30,6 +30,7 @@ function Dashboard() {
   const cash = useQuery(q.accountBalances());
   const trucks = useQuery(q.allTrucks());
   const dealLines = useQuery(q.allDealLines());
+  const expenses = useQuery(q.allExpenses());
 
   const d = useMemo(() => (deals.data ?? []).filter((x) => x.status !== "cancelled" && x.status !== "draft" && inRange(x.deal_date, range)), [deals.data, range.from, range.to]);
   const sum = (k: (x: (typeof d)[number]) => number) => d.reduce((a, x) => a + k(x), 0);
@@ -46,12 +47,12 @@ function Dashboard() {
   const byCommodity = useMemo(() => {
     const m = new Map<string, { name: string; unit: string; qty: number; sales: number; profit: number; deals: number }>();
     // One row per commodity line, so a mixed deal adds each product's own quantity and sales.
-    for (const r of productRows(d, dealLines.data ?? [])) {
+    for (const r of productRows(d, dealLines.data ?? [], expenses.data ?? [])) {
       const k = `${r.commodity}|${r.unit}`; const e = m.get(k) ?? { name: r.commodity, unit: r.unit, qty: 0, sales: 0, profit: 0, deals: 0 };
       e.qty += r.delivered; e.sales += r.sales; e.profit += r.profit; e.deals += r.firstOfCommodity ? 1 : 0; m.set(k, e);
     }
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
-  }, [d, dealLines.data]);
+  }, [d, dealLines.data, expenses.data]);
 
   /** Every commodity line of the period's deals, so mixed deals count all their products. */
   const quantitySummary = (side: "loaded" | "delivered") => {

@@ -40,4 +40,6 @@
 - [x] Reorganise the Deal Ledger area into Ledger, Activity and Documents tabs
 - [x] Deals with several commodities: own quantity, unit, rates, GST % and HSN per commodity; mixed loads per truck; totals, tax, freight and ledger include every commodity (database trial + 48 tests pass)
 - [ ] Click through a two-commodity deal in the signed-in app — waits for the first account to be created
-- [x] Reports and the dashboard's by-commodity table count every commodity line of mixed deals (shared costs split by sales value — owner's choice pending)
+- [x] Reports and the dashboard's by-commodity table count every commodity line of mixed deals (freight shared by weight; each expense by the commodities and value/quantity basis chosen on it)
+- [x] Expense entry asks which commodities share the expense (All or selected) and whether to split by value or quantity (54 tests pass)
+- [ ] Click through the Shared by choice on a two-commodity deal in the signed-in app — waits for the first account to be created

@@ -9,6 +9,7 @@ export type PartyBalance = Pub["Views"]["party_balances"]["Row"];
 export type PaymentSummary = Pub["Views"]["payment_summary"]["Row"];
 export type AdjustmentSummary = Pub["Views"]["adjustment_summary"]["Row"];
 export type SettlementSummary = Pub["Views"]["settlement_summary"]["Row"];
+export type Expense = Pub["Views"]["expense_report"]["Row"];
 export type DealLine = Pub["Views"]["deal_item_summary"]["Row"];
 export type TruckItemDetail = Pub["Views"]["truck_item_details"]["Row"];
 export type CrossDue = Pub["Views"]["deal_cross_dues"]["Row"];

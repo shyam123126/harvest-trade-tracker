@@ -15,6 +15,13 @@
       "when": 1797337445463,
       "tag": "0001_multi_commodity_deals",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797338301796,
+      "tag": "0002_expense_commodity_split",
+      "breakpoints": true
     }
   ]
 }

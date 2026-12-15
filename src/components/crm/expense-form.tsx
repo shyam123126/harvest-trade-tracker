@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import { q } from "@/lib/db";
 import { gstSplit } from "@/lib/calc";
 import { inr, today } from "@/lib/format";
@@ -31,6 +32,13 @@ export function ExpenseDialog({ open, onOpenChange, dealId, side, expense, onSav
   const cats = useQuery(q.categories());
   const [f, setF] = useState<Exp>({ deal_id: dealId, category_id: "", amount: 0 });
   const [busy, setBusy] = useState(false);
+  // A deal with several commodities asks which of them share this expense and how it is divided.
+  const lines = useQuery({ ...q.dealLines(dealId), enabled: open && !!dealId });
+  const commodities = [...new Map((lines.data ?? []).filter((l) => l.commodity_id).map((l) => [l.commodity_id ?? "", l.commodity_name ?? "Commodity"])).entries()];
+  const mixed = commodities.length > 1;
+  const chosen = (f.share_commodity_ids ?? null)?.filter((id) => commodities.some(([c]) => c === id)) ?? null;
+  const shareAll = chosen === null;
+  const toggleCommodity = (id: string, on: boolean) => set("share_commodity_ids", on ? [...(chosen ?? []), id] : (chosen ?? []).filter((x) => x !== id));
   useEffect(() => { if (open) setF(expense ? { ...expense } : { deal_id: dealId, side, category_id: "", amount: 0, expense_date: today(), paid_by: "us", payer: "us" }); }, [open, expense, dealId, side]);
   const set = <K extends keyof Exp>(k: K, v: Exp[K]) => setF((p) => ({ ...p, [k]: v }));
   const g = gstSplit(Number(f.amount) || 0, !!f.gst_applicable, Number(f.gst_pct) || 0, !!f.tax_inclusive);
@@ -38,8 +46,10 @@ export function ExpenseDialog({ open, onOpenChange, dealId, side, expense, onSav
   async function save() {
     if (!f.category_id) { toast.error("Choose a category"); return; }
     if (!(Number(f.amount) > 0)) { toast.error("Amount must be greater than zero"); return; }
+    if (mixed && !shareAll && chosen.length === 0) { toast.error("Choose the commodities that share this expense, or tick All commodities"); return; }
     setBusy(true);
-    const { id, created_at: _c, updated_at: _u, ...payload } = f;
+    const { id, created_at: _c, updated_at: _u, ...rest } = f;
+    const payload = { ...rest, share_commodity_ids: mixed && !shareAll && chosen.length < commodities.length ? chosen : null, split_basis: f.split_basis ?? "value" };
     const res = id ? await supabase.from("deal_expenses").update(payload).eq("id", id) : await supabase.from("deal_expenses").insert(payload);
     setBusy(false);
     if (res.error) { toast.error(res.error.message); return; }
@@ -69,6 +79,27 @@ export function ExpenseDialog({ open, onOpenChange, dealId, side, expense, onSav
           <div className="space-y-1"><Label>Date</Label><Input type="date" value={f.expense_date ?? ""} onChange={(e) => set("expense_date", e.target.value)} /></div>
           <div className="space-y-1 sm:col-span-2"><Label>Description</Label><Input value={f.description ?? ""} onChange={(e) => set("description", e.target.value)} /></div>
           <div className="space-y-1 sm:col-span-2"><Label>Paid to (optional)</Label><PartySelect value={f.payee_party_id ?? null} onChange={(v) => set("payee_party_id", v)} placeholder="Labour contractor, broker…" /></div>
+          {mixed && (
+            <fieldset className="space-y-2 rounded-md border p-3 sm:col-span-2">
+              <legend className="px-1 text-sm font-medium">Shared by</legend>
+              <div className="flex flex-wrap gap-x-4 gap-y-2">
+                <label className="flex items-center gap-2 text-sm font-medium"><Checkbox checked={shareAll} onCheckedChange={(v) => set("share_commodity_ids", v === true ? null : [])} />All commodities</label>
+                {commodities.map(([id, name]) => (
+                  <label key={id} className="flex items-center gap-2 text-sm"><Checkbox checked={shareAll || chosen.includes(id)} disabled={shareAll} onCheckedChange={(v) => toggleCommodity(id, v === true)} />{name}</label>
+                ))}
+              </div>
+              {(shareAll || chosen.length > 1) && (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Label className="text-sm">Split between them by</Label>
+                  <Select value={f.split_basis ?? "value"} onValueChange={(v) => set("split_basis", v)}>
+                    <SelectTrigger aria-label="Split expense by" className="w-40"><SelectValue /></SelectTrigger>
+                    <SelectContent><SelectItem value="value">Value</SelectItem><SelectItem value="quantity">Quantity</SelectItem></SelectContent>
+                  </Select>
+                </div>
+              )}
+              <p className="text-xs text-muted-foreground">Used for product-wise profit in reports; the deal's own totals do not change.</p>
+            </fieldset>
+          )}
           <p className="text-xs text-muted-foreground sm:col-span-2">{settleHint(f.paid_by ?? "us", f.payer ?? "us")}</p>
           <label className="flex items-center gap-2 text-sm sm:col-span-2"><Switch checked={!!f.gst_applicable} onCheckedChange={(v) => set("gst_applicable", v)} />GST applicable</label>
           {f.gst_applicable && (<>

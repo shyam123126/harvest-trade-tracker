@@ -64,8 +64,8 @@ function ReportsBody() {
     const ds = (deals.data ?? []).filter((d) => d.status !== "cancelled" && d.status !== "draft" && inRange(d.deal_date, range));
     const dealById = new Map(ds.map((d) => [d.id, d]));
     // One row per commodity line: a mixed deal reports each product's own quantity, purchase and sales,
-    // and its freight, expenses and adjustments are shared between products by sales value.
-    const pr = productRows(ds, dealLines.data ?? []);
+    // its freight is shared by weight and each expense between the commodities chosen on it.
+    const pr = productRows(ds, dealLines.data ?? [], expenses.data ?? []);
     type PR = (typeof pr)[number];
     const profitFields = (first: (r: PR) => boolean) => ({
       deals: (r: PR) => (first(r) ? 1 : 0), qty: (r: PR) => r.delivered, purchase: (r: PR) => r.purchase,
@@ -158,7 +158,7 @@ function ReportsBody() {
         </div>
       </div>
       <Section title={title}>
-        {["deal_profit", "monthly", "commodity", "supplier", "buyer"].includes(key) && rows.length > 0 && <p className="mb-2 text-xs text-muted-foreground">Deals with several commodities show one line per commodity. Their freight, expenses, payments and dues are shared between the commodities by value, so the totals match the deals.</p>}
+        {["deal_profit", "monthly", "commodity", "supplier", "buyer"].includes(key) && rows.length > 0 && <p className="mb-2 text-xs text-muted-foreground">Deals with several commodities show one line per commodity. Freight is shared between the commodities by weight, each expense as chosen when it was entered, and adjustments, payments and dues by value, so the totals match the deals.</p>}
         {rows.length === 0 ? <Empty>Nothing to show for this report{dated ? " in the selected dates" : ""}.</Empty> : (
           <div className="overflow-x-auto"><Table>
             <TableHeader><TableRow>{cols.map((c) => <TableHead key={c.k} className={c.t ? "text-right" : undefined}>{c.h}</TableHead>)}</TableRow></TableHeader>

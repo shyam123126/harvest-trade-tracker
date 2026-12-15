@@ -262,7 +262,9 @@ export type Database = {
           paid_by: string
           payee_party_id: string | null
           payer: string
+          share_commodity_ids: string[] | null
           side: Database["public"]["Enums"]["expense_side"]
+          split_basis: string
           tax_inclusive: boolean
           updated_at: string
         }
@@ -283,7 +285,9 @@ export type Database = {
           paid_by?: string
           payee_party_id?: string | null
           payer?: string
+          share_commodity_ids?: string[] | null
           side?: Database["public"]["Enums"]["expense_side"]
+          split_basis?: string
           tax_inclusive?: boolean
           updated_at?: string
         }
@@ -303,7 +307,9 @@ export type Database = {
           paid_by?: string
           payee_party_id?: string | null
           payer?: string
+          share_commodity_ids?: string[] | null
           side?: Database["public"]["Enums"]["expense_side"]
+          split_basis?: string
           tax_inclusive?: boolean
           updated_at?: string
         }
@@ -2285,7 +2291,9 @@ export type Database = {
           payee_name: string | null
           payee_party_id: string | null
           payer: string | null
+          share_commodity_ids: string[] | null
           side: Database["public"]["Enums"]["expense_side"] | null
+          split_basis: string | null
           tax: number | null
           tax_inclusive: boolean | null
           taxable: number | null
