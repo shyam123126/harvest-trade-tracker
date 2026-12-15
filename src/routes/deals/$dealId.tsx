@@ -55,6 +55,7 @@ function DealBody() {
   const ledger = useQuery(q.dealLedger(dealId));
   const dealLines = useQuery(q.dealLines(dealId));
   const truckItems = useQuery(q.truckItems(dealId));
+  const deductions = useQuery(q.truckDeductions(dealId));
   const rateUnit = useQuery({
     queryKey: ["deal-rate-unit", dealId],
     queryFn: async () => {
@@ -99,7 +100,15 @@ function DealBody() {
   for (const x of ti) if (x.truck_id && isWeightUnit(x.quantity_unit)) extraKg[x.truck_id] = (extraKg[x.truck_id] ?? 0) + n(x.buyer_quantity) * unitInfo(x.quantity_unit).scale;
   const weighTruck = (t: TruckSummary): WeighTruck => ({ id: t.id ?? "", vehicle_no: t.vehicle_no ?? "", supplier_net_kg: t.supplier_net_kg, buyer_net_kg: t.buyer_net_kg,
     supplier_quantity: t.supplier_quantity, buyer_quantity: t.buyer_quantity, loading_date: t.loading_date, delivery_date: t.delivery_date, status: t.status });
+  /** "Weighed 500 − Moisture 6, Bags 4" under a truck's chargeable quantity; shown only when deductions exist. */
+  const dedNote = (truckId: string | null, itemId: string | null, side: "supplier" | "buyer", net: number | string | null | undefined, toShown: (x: number) => number) => {
+    const rows = (deductions.data ?? []).filter((x) => x.truck_id === truckId && x.deal_item_id === itemId && x.side === side);
+    if (rows.length === 0) return null;
+    const total = rows.reduce((t, x) => t + n(x.quantity), 0);
+    return <div className="text-xs font-normal text-muted-foreground">Weighed {num(toShown(n(net) + total))} − {rows.map((x) => `${x.name} ${num(toShown(n(x.quantity)))}`).join(", ")}</div>;
+  };
   /** Rows for the additional commodities carried by one truck, on the loading or unloading side. */
+  const toShown = (x: number) => (isWeightUnit(d?.quantity_unit) ? fromStoredQuantity(x, d?.quantity_unit ?? "quintal") : x);
   const extraRows = (t: TruckSummary, mode: WeighMode) => extras.map((l) => {
     const row = loadOf(t.id, l.item_id);
     const qty = mode === "loading" ? row?.supplier_quantity : row?.buyer_quantity;
@@ -108,7 +117,7 @@ function DealBody() {
     return (
       <TableRow key={`${t.id}-${l.item_id}`} className="bg-muted/30">
         <TableCell className="pl-8 text-sm">{l.commodity_name}</TableCell><TableCell />
-        <TableCell className="text-right tabular-nums">{has ? `${num(qty)} ${u.short}` : "—"}</TableCell>
+        <TableCell className="text-right tabular-nums">{has ? `${num(qty)} ${u.short}` : "—"}{has && dedNote(t.id, l.item_id, mode === "loading" ? "supplier" : "buyer", qty, (x) => x)}</TableCell>
         <TableCell className="text-right tabular-nums">{has ? (u.weight ? num(n(qty) * u.scale) : u.short) : "—"}</TableCell>
         <TableCell className="no-print text-right">{!locked && t.id && l.item_id && <Button size="sm" variant={has ? "ghost" : "outline"} aria-label={`${has ? "Edit" : "Enter"} ${l.commodity_name ?? ""} quantity for ${t.vehicle_no ?? ""}`}
           onClick={() => setWeigh({ mode, truck: weighTruck(t), item: { deal_item_id: l.item_id ?? "", name: l.commodity_name ?? "", unit: l.quantity_unit ?? "quintal", supplier_quantity: row?.supplier_quantity ?? null, buyer_quantity: row?.buyer_quantity ?? null } })}>{has ? "Edit quantity" : "Enter quantity"}</Button>}</TableCell>
@@ -251,10 +260,10 @@ function DealBody() {
           <Section title="Loading quantities (purchase)" actions={!locked && <Button size="sm" variant="outline" onClick={() => { setTruckEdit(null); setTruckOpen(true); }}><Plus className="h-4 w-4" />Add truck</Button>}>
             {tr.length === 0 ? <Empty>Use Add truck above, then enter its loading quantity here.</Empty> : (
               <div className="overflow-x-auto"><Table>
-                <TableHeader><TableRow><TableHead>Vehicle</TableHead><TableHead>Date</TableHead><TableHead className="text-right">Quantity ({unit.short})</TableHead><TableHead className="text-right">{weightBased ? "kg" : "Unit"}</TableHead><TableHead className="no-print" /></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>Vehicle</TableHead><TableHead>Date</TableHead><TableHead className="text-right">Chargeable quantity ({unit.short})</TableHead><TableHead className="text-right">{weightBased ? "kg" : "Unit"}</TableHead><TableHead className="no-print" /></TableRow></TableHeader>
                 <TableBody>{tr.map((t) => { const rawQty = weightBased ? t.supplier_net_kg : t.supplier_quantity; const v = weightBased ? fromStoredQuantity(n(rawQty), d.quantity_unit ?? "quintal") : rawQty; const has = v != null && n(v) > 0; return (
                   <Fragment key={t.id}><TableRow><TableCell className="font-medium">{t.vehicle_no}{multi && <span className="ml-2 text-xs font-normal text-muted-foreground">{mainName}</span>}</TableCell><TableCell>{fmtDate(t.loading_date)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{has ? num(v) : "—"}</TableCell><TableCell className="text-right tabular-nums">{has ? (weightBased ? num(rawQty) : unit.short) : "—"}</TableCell>
+                    <TableCell className="text-right tabular-nums">{has ? num(v) : "—"}{has && dedNote(t.id, null, "supplier", rawQty, toShown)}</TableCell><TableCell className="text-right tabular-nums">{has ? (weightBased ? num(rawQty) : unit.short) : "—"}</TableCell>
                     <TableCell className="no-print text-right">{!locked && t.id && <Button size="sm" variant={has ? "ghost" : "default"} onClick={() => setWeigh({ mode: "loading", truck: weighTruck(t) })}>{has ? "Edit quantity" : "Enter quantity"}</Button>}</TableCell></TableRow>{extraRows(t, "loading")}</Fragment>
                 ); })}</TableBody>
               </Table></div>
@@ -270,10 +279,10 @@ function DealBody() {
           <Section title="Unloading quantities (sale)" actions={!locked && <Button size="sm" variant="outline" onClick={() => { setTruckEdit(null); setTruckOpen(true); }}><Plus className="h-4 w-4" />Add truck</Button>}>
             {tr.length === 0 ? <Empty>Use Add truck above, then enter its unloading quantity here.</Empty> : (
               <div className="overflow-x-auto"><Table>
-                <TableHeader><TableRow><TableHead>Vehicle</TableHead><TableHead>Date</TableHead><TableHead className="text-right">Quantity ({unit.short})</TableHead><TableHead className="text-right">{weightBased ? "kg" : "Unit"}</TableHead><TableHead className="no-print" /></TableRow></TableHeader>
+                <TableHeader><TableRow><TableHead>Vehicle</TableHead><TableHead>Date</TableHead><TableHead className="text-right">Chargeable quantity ({unit.short})</TableHead><TableHead className="text-right">{weightBased ? "kg" : "Unit"}</TableHead><TableHead className="no-print" /></TableRow></TableHeader>
                 <TableBody>{tr.map((t) => { const rawQty = weightBased ? t.buyer_net_kg : t.buyer_quantity; const v = weightBased ? fromStoredQuantity(n(rawQty), d.quantity_unit ?? "quintal") : rawQty; const has = v != null && n(v) > 0; return (
                   <Fragment key={t.id}><TableRow><TableCell className="font-medium">{t.vehicle_no}{multi && <span className="ml-2 text-xs font-normal text-muted-foreground">{mainName}</span>}</TableCell><TableCell>{fmtDate(t.delivery_date)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{has ? num(v) : "—"}</TableCell><TableCell className="text-right tabular-nums">{has ? (weightBased ? num(rawQty) : unit.short) : "—"}</TableCell>
+                    <TableCell className="text-right tabular-nums">{has ? num(v) : "—"}{has && dedNote(t.id, null, "buyer", rawQty, toShown)}</TableCell><TableCell className="text-right tabular-nums">{has ? (weightBased ? num(rawQty) : unit.short) : "—"}</TableCell>
                     <TableCell className="no-print text-right">{!locked && t.id && <Button size="sm" variant={has ? "ghost" : "default"} onClick={() => setWeigh({ mode: "unloading", truck: weighTruck(t) })}>{has ? "Edit quantity" : "Enter quantity"}</Button>}</TableCell></TableRow>{extraRows(t, "unloading")}</Fragment>
                 ); })}</TableBody>
               </Table></div>

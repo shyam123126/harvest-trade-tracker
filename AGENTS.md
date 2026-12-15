@@ -58,3 +58,5 @@ use the editor.
 - `deal_trucks.transport_by` (us/supplier/buyer) says who arranges a truck; for supplier/buyer the `trucks_arranged_by` trigger forces zero freight and matching borne/paid-by, so such trucks are details-only and the UI just hides freight fields instead of computing anything.
 
 - Ledger "Particulars" text is rendered through `particulars()` in `ledger-table.tsx` (screen and export): one journal entry's description is shared by both parties' lines, so line-specific wording is applied there, never to amounts.
+
+- `truck_deductions` holds named deductions per truck, side and (optionally) deal item; the truck's existing quantity columns stay the chargeable figure (weighed − deductions) so views and postings are unchanged, and the weighed quantity is always derived as chargeable + deductions.

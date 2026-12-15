@@ -1729,6 +1729,59 @@ export type Database = {
           },
         ]
       }
+      truck_deductions: {
+        Row: {
+          created_at: string
+          deal_item_id: string | null
+          id: string
+          name: string
+          quantity: number
+          side: string
+          truck_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          deal_item_id?: string | null
+          id?: string
+          name: string
+          quantity: number
+          side: string
+          truck_id: string
+        }
+        Update: {
+          created_at?: string
+          deal_item_id?: string | null
+          id?: string
+          name?: string
+          quantity?: number
+          side?: string
+          truck_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "truck_deductions_deal_item_id_fkey"
+            columns: ["deal_item_id"]
+            isOneToOne: false
+            referencedRelation: "deal_items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "truck_deductions_truck_id_fkey"
+            columns: ["truck_id"]
+            isOneToOne: false
+            referencedRelation: "deal_trucks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "truck_deductions_truck_id_fkey"
+            columns: ["truck_id"]
+            isOneToOne: false
+            referencedRelation: "truck_summary"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       truck_items: {
         Row: {
           buyer_quantity: number | null

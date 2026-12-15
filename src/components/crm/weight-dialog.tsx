@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { Plus, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -7,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { today } from "@/lib/format";
 import { fromStoredQuantity, toStoredQuantity, isWeightUnit, unitInfo } from "@/lib/measurement-units";
+import { chargeable, type DeductionDraft } from "@/lib/weight-deductions";
 import { QuantityUnitSelect } from "./quantity-unit-select";
 
 export type WeighMode = "loading" | "unloading";
@@ -25,21 +27,41 @@ export function WeightDialog({ open, onOpenChange, mode, truck, onSaved, quantit
   const [date, setDate] = useState("");
   const [busy, setBusy] = useState(false);
   const [unit, setUnit] = useState(quantityUnit);
+  const [deds, setDeds] = useState<DeductionDraft[]>([]);
+  const side = load ? "supplier" : "buyer";
   const weightBased = !item && isWeightUnit(quantityUnit);
   useEffect(() => {
     if (!open || !truck) return;
     setUnit(quantityUnit);
     const v = item ? (load ? item.supplier_quantity : item.buyer_quantity) : weightBased ? (load ? truck.supplier_net_kg : truck.buyer_net_kg) : (load ? truck.supplier_quantity : truck.buyer_quantity);
-    setW(v != null && Number(v) > 0 ? String(weightBased ? fromStoredQuantity(Number(v), quantityUnit) : v) : "");
+    const shown = (x: number) => Math.round((weightBased ? fromStoredQuantity(x, quantityUnit) : x) * 1000) / 1000;
+    setW(v != null && Number(v) > 0 ? String(shown(Number(v))) : "");
+    setDeds([]);
     setDate((load ? truck.loading_date : truck.delivery_date) ?? today());
-  }, [open, truck, load, quantityUnit, weightBased, item]);
+    // The saved quantity is the chargeable one, so the weighed quantity is it plus the saved deductions.
+    let stale = false;
+    const base = supabase.from("truck_deductions").select("name, quantity").eq("truck_id", truck.id).eq("side", side).order("created_at");
+    void (item ? base.eq("deal_item_id", item.deal_item_id) : base.is("deal_item_id", null)).then(({ data }) => {
+      if (stale || !data || data.length === 0) return;
+      setDeds(data.map((r) => ({ name: r.name, qty: String(shown(Number(r.quantity))) })));
+      setW(String(shown(Number(v ?? 0) + data.reduce((t, r) => t + Number(r.quantity), 0))));
+    });
+    return () => { stale = true; };
+  }, [open, truck, load, quantityUnit, weightBased, item, side]);
+  const calc = chargeable(w, deds);
 
   async function save() {
     if (!truck) return;
-    const value = Number(w);
-    if (!Number.isFinite(value) || !(value > 0)) { toast.error(`Enter a positive quantity in ${unitInfo(unit).short}`); return; }
+    if (calc.problem) { toast.error(calc.problem); return; }
+    const value = calc.net;
     const kgv = toStoredQuantity(value, unit);
     setBusy(true);
+    // Deductions are replaced first; the chargeable quantity saved after them is what the deal is calculated on.
+    const old = supabase.from("truck_deductions").delete().eq("truck_id", truck.id).eq("side", side);
+    const cleared = await (item ? old.eq("deal_item_id", item.deal_item_id) : old.is("deal_item_id", null));
+    const added = cleared.error || calc.kept.length === 0 ? cleared : await supabase.from("truck_deductions").insert(calc.kept.map((r) => ({
+      truck_id: truck.id, deal_item_id: item ? item.deal_item_id : null, side, name: r.name, quantity: weightBased ? toStoredQuantity(r.qty, unit) : r.qty })));
+    if (added.error) { setBusy(false); toast.error(added.error.message); return; }
     if (item) {
       const saved = await supabase.from("truck_items").upsert(
         { truck_id: truck.id, deal_item_id: item.deal_item_id, ...(load ? { supplier_quantity: value } : { buyer_quantity: value }) }, { onConflict: "truck_id,deal_item_id" });
@@ -70,9 +92,25 @@ export function WeightDialog({ open, onOpenChange, mode, truck, onSaved, quantit
       <DialogContent className="sm:max-w-md">
         <DialogHeader><DialogTitle>{load ? "Loading" : "Unloading"} {weightBased ? "weight" : "quantity"} · {truck?.vehicle_no}{item ? ` · ${item.name}` : ""}</DialogTitle></DialogHeader>
         <div className="grid gap-3">
-          {weightBased && <QuantityUnitSelect value={unit} label="Weight measuring unit" weightOnly onChange={(v) => { if (w !== "") setW(String(fromStoredQuantity(toStoredQuantity(Number(w), unit), v))); setUnit(v); }} />}
-          <div className="space-y-1"><Label htmlFor="net-kg">{weightBased ? "Net weight" : "Quantity"} at {load ? "loading" : "unloading"} ({unitInfo(unit).short})</Label>
+          {weightBased && <QuantityUnitSelect value={unit} label="Weight measuring unit" weightOnly onChange={(v) => { const conv = (x: string) => (x.trim() === "" ? x : String(fromStoredQuantity(toStoredQuantity(Number(x), unit), v))); setW(conv(w)); setDeds((ds) => ds.map((r) => ({ ...r, qty: conv(r.qty) }))); setUnit(v); }} />}
+          <div className="space-y-1"><Label htmlFor="net-kg">{weightBased ? "Weight" : "Quantity"} at {load ? "loading" : "unloading"} ({unitInfo(unit).short})</Label>
             <Input id="net-kg" type="number" min={0} step="0.001" value={w} onChange={(e) => setW(e.target.value)} autoFocus /></div>
+          <fieldset className="space-y-2 rounded-md border p-3">
+            <legend className="px-1 text-sm font-medium">Deductions</legend>
+            {deds.map((r, i) => (
+              <div key={i} className="grid grid-cols-[minmax(0,1fr)_7rem_auto] items-center gap-2">
+                <Input aria-label={`Deduction ${i + 1} name`} placeholder="Name, e.g. Moisture" value={r.name} onChange={(e) => setDeds((ds) => ds.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+                <Input aria-label={`Deduction ${i + 1} ${weightBased ? "weight" : "quantity"}`} type="number" min={0} step="0.001" placeholder={unitInfo(unit).short} value={r.qty} onChange={(e) => setDeds((ds) => ds.map((x, j) => (j === i ? { ...x, qty: e.target.value } : x)))} />
+                <Button type="button" size="icon" variant="ghost" aria-label={`Remove deduction ${i + 1}`} onClick={() => setDeds((ds) => ds.filter((_, j) => j !== i))}><X className="h-4 w-4" /></Button>
+              </div>
+            ))}
+            <Button type="button" size="sm" variant="outline" onClick={() => setDeds((ds) => [...ds, { name: "", qty: "" }])}><Plus className="h-4 w-4" />Add deduction</Button>
+            <div className="grid grid-cols-2 gap-x-3 gap-y-1 border-t pt-2 text-sm">
+              <span className="text-muted-foreground">Total deductions</span><span className="text-right tabular-nums">{calc.deducted} {unitInfo(unit).short}</span>
+              <span className="font-medium">Chargeable {weightBased ? "weight" : "quantity"}</span><span className="text-right font-semibold tabular-nums" data-testid="chargeable">{calc.net > 0 ? calc.net : 0} {unitInfo(unit).short}</span>
+            </div>
+            <p className="text-xs text-muted-foreground">The {load ? "purchase" : "sale"} amount is calculated on the chargeable {weightBased ? "weight" : "quantity"}.</p>
+          </fieldset>
           <div className="space-y-1"><Label htmlFor="weigh-date">{load ? "Loading date" : "Unloading date"}</Label>
             <Input id="weigh-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
         </div>

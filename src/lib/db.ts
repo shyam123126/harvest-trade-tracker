@@ -92,6 +92,8 @@ export const q = {
     must(await supabase.from("truck_item_details").select("*").order("truck_id")) }),
   truckItems: (dealId: string) => queryOptions({ queryKey: ["truck-items", dealId], queryFn: async () =>
     must(await supabase.from("truck_item_details").select("*").eq("deal_id", dealId)) }),
+  truckDeductions: (dealId: string) => queryOptions({ queryKey: ["truck-deductions", dealId], queryFn: async () =>
+    must(await supabase.from("truck_deductions").select("id, truck_id, deal_item_id, side, name, quantity, deal_trucks!inner(deal_id)").eq("deal_trucks.deal_id", dealId).order("created_at")) }),
   categories: () => queryOptions({ queryKey: ["categories"], queryFn: async () =>
     must(await supabase.from("expense_categories").select("*").order("name")) }),
   documents: (filter: { deal_id?: string; party_id?: string; payment_id?: string; expense_id?: string; settlement_id?: string }) => queryOptions({
