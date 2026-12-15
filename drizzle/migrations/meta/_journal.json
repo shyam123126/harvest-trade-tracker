@@ -22,6 +22,13 @@
       "when": 1797338301796,
       "tag": "0002_expense_commodity_split",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797338764308,
+      "tag": "0003_full_sample_data",
+      "breakpoints": true
     }
   ]
 }

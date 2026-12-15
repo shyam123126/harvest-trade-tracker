@@ -207,7 +207,7 @@ function SettingsBody() {
       <Section title="Sample data" className="lg:col-span-2">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="max-w-2xl text-sm text-muted-foreground">
-            <p>Add a realistic Maize and Paddy workbook with suppliers, buyers, transporters, trucks, expenses, payments and an adjustment.</p>
+            <p>Add a realistic workbook that uses every feature: deals with one and several commodities, a commodity counted in bags, GST, quality parameters, trucks with mixed loads, shared expenses, payments, direct payments between parties, adjustments, a draft and cancelled entries.</p>
             <p className="mt-1">Every generated record is marked as sample. Removal refuses to proceed if your own records use a sample party.</p>
           </div>
           {isAdmin && <div className="flex gap-2">
