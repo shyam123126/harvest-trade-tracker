@@ -1,6 +1,7 @@
 # Roadmap
 - [x] Remove the draft toggle and place Save draft immediately left of Create deal in the bottom controls.
-- [ ] Save partial deals as drafts, reopen and resume them, enforce complete confirmation, and verify draft accounting isolation.
+- [ ] Deals with several commodities, each with its own quantity, unit and rates — waits on the owner's answers about trucks and GST
+- [x] Save partial deals as drafts, reopen and resume them, enforce complete confirmation; an empty draft saves and posts no ledger entries (rollback-only database check).
 - [x] Remove mandatory party categories across party entry, lists, filters, reports and deal/payment saves; verified category-free draft saving in the app and rollback-only payment regression checks.
 - [x] Restore the preview if the unfinished changes left genuine compilation errors
 - [x] Connect adjustments to deal, party and ledger screens
@@ -37,4 +38,4 @@
 - [ ] Show the selected product unit consistently in quantities, prices, Dashboard, reports and exports
 - [ ] Build the new platform on top of the imported ledger — waits on the user's description
 - [x] Apply approved deal form, payment form, truck entry, filter arrangement, dashboard and global payment changes (30 tests pass; signed-in layout checks pass)
-- [ ] Reorganise the Deal Ledger area — waits on the owner’s grouping choice for item 10
+- [x] Reorganise the Deal Ledger area into Ledger, Activity and Documents tabs

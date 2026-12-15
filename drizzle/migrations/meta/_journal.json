@@ -148,6 +148,13 @@
       "when": 1797276634229,
       "tag": "0020_partial_deal_drafts",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797334885010,
+      "tag": "0021_draft_without_commodity",
+      "breakpoints": true
     }
   ]
 }
