@@ -76,7 +76,7 @@ export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "qui
           <div className="space-y-1"><Label>Driver mobile</Label><Input value={f.driver_mobile ?? ""} onChange={(e) => set("driver_mobile", e.target.value)} /></div>
           <div className="space-y-1"><Label htmlFor="truck-loading-date">Loading date</Label><Input id="truck-loading-date" type="date" value={f.loading_date ?? ""} onChange={(e) => set("loading_date", e.target.value || null)} /></div>
           {ours && <><div className="space-y-1"><Label>Cost borne by</Label>
-            <Select value={f.paid_by ?? "us"} onValueChange={(v) => setF((p) => ({ ...p, paid_by: v, payer: (p.payer ?? "us") === (p.paid_by ?? "us") ? v : (p.payer ?? "us") }))}>
+            <Select value={f.paid_by ?? "us"} onValueChange={(v) => set("paid_by", v)}>
               <SelectTrigger aria-label="Freight cost borne by"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="supplier">Seller</SelectItem><SelectItem value="buyer">Buyer</SelectItem><SelectItem value="us">Us</SelectItem></SelectContent>
             </Select></div>
@@ -91,13 +91,13 @@ export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "qui
             </Select></div>
           <p className="text-xs text-muted-foreground sm:col-span-2">Freight is worked out from the unloaded weight entered in the Buyer tab. Freight for this truck: {inr(freight)}.</p></> : <div className="space-y-1"><Label htmlFor="direct-freight">Agreed freight amount (₹)</Label><Input id="direct-freight" type="number" min={0} step="0.01" value={f.freight_amount || ""} placeholder="0" onChange={(e) => set("freight_amount", Number(e.target.value))} /></div>}
           <p className="text-xs text-muted-foreground sm:col-span-2">{settleHint(f.paid_by ?? "us", f.payer ?? "us")}</p>
-          <details className="sm:col-span-2 rounded-md border p-3"><summary className="cursor-pointer text-sm font-medium">Payment responsibility</summary><div className="mt-3">
+          {(f.payer ?? "us") !== "us" && <details className="sm:col-span-2 rounded-md border p-3"><summary className="cursor-pointer text-sm font-medium">Payment responsibility</summary><div className="mt-3">
           <div className="space-y-1"><Label>Paid by</Label>
             <Select value={f.payer ?? "us"} onValueChange={(v) => set("payer", v)}>
               <SelectTrigger aria-label="Freight paid by"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="supplier">Seller</SelectItem><SelectItem value="buyer">Buyer</SelectItem><SelectItem value="us">Us</SelectItem></SelectContent>
             </Select></div>
-          </div></details></>}
+          </div></details>}</>}
           {f.id && <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
           <div className="space-y-1"><Label>LR / Bilty no.</Label><Input value={f.lr_no ?? ""} onChange={(e) => set("lr_no", e.target.value)} /></div>
           <div className="space-y-1"><Label>Status</Label>

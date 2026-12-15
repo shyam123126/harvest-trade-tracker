@@ -26,3 +26,10 @@ it("keeps only truck details, with no freight boxes, when the seller arranges tr
   fireEvent.click(screen.getByRole("button", { name: "Save truck" }));
   await waitFor(() => expect(insert).toHaveBeenCalledWith(expect.objectContaining({ vehicle_no: "KA02CD5678", transport_by: "supplier" })));
 });
+
+it("asks who bears the freight once, without a separate paid-by box", () => {
+  render(<TruckDialog open onOpenChange={vi.fn()} dealId="deal-test" onSaved={vi.fn()} />);
+  expect(screen.getByText("Cost borne by")).toBeInTheDocument();
+  expect(screen.queryByText("Paid by")).toBeNull();
+  expect(screen.queryByText("Payment responsibility")).toBeNull();
+});
