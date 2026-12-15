@@ -23,16 +23,16 @@ const UNITS: { value: RateUnit; label: string }[] = [
 ];
 
 /** Freight is entered as a charge per quintal / metric ton; the total follows the loading weight. */
-export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "quintal", onSaved, quantityUnit = "quintal", extraKg = 0 }: {
+export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "quintal", onSaved, quantityUnit = "quintal", defaultFreightKg = 0 }: {
   open: boolean; onOpenChange: (o: boolean) => void; dealId: string; truck?: Truck | null;
   rateUnit?: RateUnit; onSaved: () => void;
   quantityUnit?: string;
-  /** Unloaded kilograms of the deal's other weight commodities on this truck. */
-  extraKg?: number;
+  /** Kilograms weighed at loading on the seller side, before deductions (truck_summary.freight_default_kg). */
+  defaultFreightKg?: number;
 }) {
   const [f, setF] = useState<Truck>({ deal_id: dealId, vehicle_no: "" });
   const [busy, setBusy] = useState(false);
-  // Weight the freight is charged on, typed in the deal's unit; empty follows the buyer's quantity.
+  // Weight the freight is charged on, typed in the deal's unit; empty follows the seller's weighed quantity.
   const [fq, setFq] = useState("");
   const weightBased = isWeightUnit(quantityUnit);
   const shown = (kgv: number) => String(Math.round(fromStoredQuantity(kgv, quantityUnit) * 1000) / 1000);
@@ -47,11 +47,11 @@ export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "qui
   const unit = (f.freight_rate_unit ?? rateUnit) as RateUnit;
   const perMetricTon = unit === "mt";
   const unitLabel = perMetricTon ? "metric ton" : unit === "kg" ? "kilogram" : "quintal";
-  const buyerKg = Number(f.buyer_net_kg ?? 0) + extraKg;
+  const sellerKg = defaultFreightKg;
   const typedKg = fq.trim() === "" ? null : toStoredQuantity(Number(fq), quantityUnit);
-  // Same as the buyer's quantity means "follow it", so later changes in the Buyer tab still carry over.
-  const overrideKg = typedKg == null || Math.abs(typedKg - buyerKg) < 0.0005 ? null : typedKg;
-  const freightQty = overrideKg ?? buyerKg;
+  // Same as the seller's weighed quantity means "follow it", so later changes in the Supplier tab still carry over.
+  const overrideKg = typedKg == null || Math.abs(typedKg - sellerKg) < 0.0005 ? null : typedKg;
+  const freightQty = overrideKg ?? sellerKg;
   const freight = Math.round((Number(f.freight_rate) || 0) * Number(freightQty) / (perMetricTon ? 1000 : unit === "kg" ? 1 : 100) * 100) / 100;
 
   async function save() {
@@ -99,8 +99,8 @@ export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "qui
               <SelectContent>{UNITS.map((u) => <SelectItem key={u.value} value={u.value}>{u.label}</SelectItem>)}</SelectContent>
             </Select></div>
           <div className="space-y-1 sm:col-span-2"><Label htmlFor="freight-weight">Chargeable weight for freight ({unitInfo(quantityUnit).short})</Label>
-            <Input id="freight-weight" type="number" min={0} step="0.001" value={fq !== "" ? fq : buyerKg > 0 ? shown(buyerKg) : ""} placeholder="Follows the buyer's quantity" onChange={(e) => setFq(e.target.value)} />
-            <p className="text-xs text-muted-foreground">{overrideKg == null ? "Taken from the quantity entered in the Buyer tab. Change it here if the transporter is paid on a different weight." : `Set by you. The buyer's quantity is ${shown(buyerKg)} ${unitInfo(quantityUnit).short}; clear this box to follow it again.`} Freight for this truck: {inr(freight)}.</p>
+            <Input id="freight-weight" type="number" min={0} step="0.001" value={fq !== "" ? fq : sellerKg > 0 ? shown(sellerKg) : ""} placeholder="Follows the seller's weighed quantity" onChange={(e) => setFq(e.target.value)} />
+            <p className="text-xs text-muted-foreground">{overrideKg == null ? "Taken from the quantity weighed at loading in the Supplier tab, before deductions. Change it here if the transporter is paid on a different weight." : `Set by you. The seller's weighed quantity is ${shown(sellerKg)} ${unitInfo(quantityUnit).short}; clear this box to follow it again.`} Freight for this truck: {inr(freight)}.</p>
           </div></> : <div className="space-y-1"><Label htmlFor="direct-freight">Agreed freight amount (₹)</Label><Input id="direct-freight" type="number" min={0} step="0.01" value={f.freight_amount || ""} placeholder="0" onChange={(e) => set("freight_amount", Number(e.target.value))} /></div>}
           <p className="text-xs text-muted-foreground sm:col-span-2">{settleHint(f.paid_by ?? "us", f.payer ?? "us")}</p>
           {(f.payer ?? "us") !== "us" && <details className="sm:col-span-2 rounded-md border p-3"><summary className="cursor-pointer text-sm font-medium">Payment responsibility</summary><div className="mt-3">

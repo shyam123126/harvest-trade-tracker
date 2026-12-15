@@ -8,6 +8,13 @@
       "when": 1797344853722,
       "tag": "0000_truck_weight_deductions",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797345312469,
+      "tag": "0001_freight_on_seller_weighed_quantity",
+      "breakpoints": true
     }
   ]
 }

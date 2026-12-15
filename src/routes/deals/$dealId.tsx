@@ -96,8 +96,6 @@ function DealBody() {
   const ti = truckItems.data ?? [];
   const loadOf = (truckId: string | null, itemId: string | null) => ti.find((x) => x.truck_id === truckId && x.deal_item_id === itemId);
   /** Unloaded kilograms of the additional weight commodities on each truck; freight by rate follows total weight. */
-  const extraKg: Record<string, number> = {};
-  for (const x of ti) if (x.truck_id && isWeightUnit(x.quantity_unit)) extraKg[x.truck_id] = (extraKg[x.truck_id] ?? 0) + n(x.buyer_quantity) * unitInfo(x.quantity_unit).scale;
   const weighTruck = (t: TruckSummary): WeighTruck => ({ id: t.id ?? "", vehicle_no: t.vehicle_no ?? "", supplier_net_kg: t.supplier_net_kg, buyer_net_kg: t.buyer_net_kg,
     supplier_quantity: t.supplier_quantity, buyer_quantity: t.buyer_quantity, loading_date: t.loading_date, delivery_date: t.delivery_date, status: t.status });
   /** "Weighed 500 − Moisture 6, Bags 4" under a truck's chargeable quantity; shown only when deductions exist. */
@@ -308,7 +306,7 @@ function DealBody() {
                       <TableCell className="text-right tabular-nums">{num(weightBased ? fromStoredQuantity(n(t.supplier_net_kg), d.quantity_unit ?? "quintal") : t.supplier_quantity)}{extraCell(t, "supplier")}</TableCell>
                       <TableCell className="text-right tabular-nums">{(weightBased ? t.buyer_net_kg : t.buyer_quantity) == null ? "—" : num(weightBased ? fromStoredQuantity(n(t.buyer_net_kg), d.quantity_unit ?? "quintal") : t.buyer_quantity)}{extraCell(t, "buyer")}</TableCell>
                       <TableCell className="text-right tabular-nums">{weightBased ? (t.shortage_kg == null ? "—" : `${num(t.shortage_kg)} kg (${num(t.shortage_pct)}%)`) : (t.shortage_quantity == null ? "—" : quantityLabel(t.shortage_quantity, d.quantity_unit))}</TableCell>
-                      <TableCell className="text-right tabular-nums whitespace-nowrap">{!ours ? "—" : t.freight_rate == null ? "Direct amount" : <><div>{inr(t.freight_rate)} / {unitInfo(t.freight_rate_unit).short}</div><div className="text-xs font-normal text-muted-foreground">{quantityLabel(fromStoredQuantity(t.freight_qty_kg != null ? n(t.freight_qty_kg) : n(t.buyer_net_kg) + (extraKg[t.id ?? ""] ?? 0), d.quantity_unit ?? "quintal"), d.quantity_unit)}</div></>}</TableCell>
+                      <TableCell className="text-right tabular-nums whitespace-nowrap">{!ours ? "—" : t.freight_rate == null ? "Direct amount" : <><div>{inr(t.freight_rate)} / {unitInfo(t.freight_rate_unit).short}</div><div className="text-xs font-normal text-muted-foreground">{quantityLabel(fromStoredQuantity(t.freight_qty_kg != null ? n(t.freight_qty_kg) : n(t.freight_default_kg), d.quantity_unit ?? "quintal"), d.quantity_unit)}</div></>}</TableCell>
                       <TableCell>{!ours ? <><span>{paidByLabel(t.transport_by)}</span><span className="block text-xs text-muted-foreground">arranges transport · details only</span></> : paidByLabel(t.paid_by)}{ours && t.payer !== t.paid_by && <span className="block text-xs text-muted-foreground">paid by {paidByLabel(t.payer)}</span>}</TableCell>
                       <TableCell className="text-right tabular-nums">{ours ? inr(t.freight_amount) : "—"}</TableCell><TableCell className="text-right tabular-nums">{ours ? inr(t.freight_paid) : "—"}</TableCell>
                       <TableCell className="text-right tabular-nums">{ours ? inr(due) : "—"}</TableCell>
@@ -331,7 +329,7 @@ function DealBody() {
         </TabsContent>
 
         <TabsContent value="accounts" forceMount className="deal-print-tab space-y-4">
-          <DealBreakdown d={d} trucks={tr} expenses={ex} lines={lines} extraKg={extraKg} />
+          <DealBreakdown d={d} trucks={tr} expenses={ex} lines={lines} />
         </TabsContent>
 
         <TabsContent value="ledger" forceMount className="deal-print-tab space-y-4">
@@ -350,7 +348,7 @@ function DealBody() {
       </Tabs>
 
       {editDialog}
-      <TruckDialog open={truckOpen} onOpenChange={setTruckOpen} dealId={dealId} truck={truckEdit} rateUnit={rateUnit.data ?? "quintal"} quantityUnit={d.quantity_unit ?? "quintal"} extraKg={truckEdit?.id ? extraKg[truckEdit.id] ?? 0 : 0} onSaved={refresh} />
+      <TruckDialog open={truckOpen} onOpenChange={setTruckOpen} dealId={dealId} truck={truckEdit} rateUnit={rateUnit.data ?? "quintal"} quantityUnit={d.quantity_unit ?? "quintal"} defaultFreightKg={n(tr.find((t) => t.id === truckEdit?.id)?.freight_default_kg)} onSaved={refresh} />
       <ExpenseDialog open={expOpen} onOpenChange={setExpOpen} dealId={dealId} side={expSide} expense={expEdit} onSaved={refresh} />
       <Dialog open={!!proof} onOpenChange={(o) => { if (!o) setProof(null); }}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">

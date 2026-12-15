@@ -34,18 +34,18 @@ it("asks who bears the freight once, without a separate paid-by box", () => {
   expect(screen.queryByText("Payment responsibility")).toBeNull();
 });
 
-it("charges freight on the buyer's quantity by default and on the weight typed for freight when changed", async () => {
+it("charges freight on the seller's weighed quantity by default and on the weight typed for freight when changed", async () => {
   const eq = vi.fn(async () => ({ error: null })); const update = vi.fn(() => ({ eq }));
   const client = await import("@/integrations/supabase/client");
   (client.supabase as unknown as { from: () => unknown }).from = () => ({ insert, update });
-  const truck = { id: "t1", deal_id: "deal-test", vehicle_no: "KA03EF0001", transport_by: "us", paid_by: "us", payer: "us", buyer_net_kg: 49000, freight_rate: 50, freight_rate_unit: "quintal" as const, freight_qty_kg: null };
-  render(<TruckDialog open onOpenChange={vi.fn()} dealId="deal-test" onSaved={vi.fn()} truck={truck} />);
+  const truck = { id: "t1", deal_id: "deal-test", vehicle_no: "KA03EF0001", transport_by: "us", paid_by: "us", payer: "us", supplier_net_kg: 49000, freight_rate: 50, freight_rate_unit: "quintal" as const, freight_qty_kg: null };
+  render(<TruckDialog open onOpenChange={vi.fn()} dealId="deal-test" onSaved={vi.fn()} truck={truck} defaultFreightKg={50000} />);
   const box = screen.getByLabelText(/Chargeable weight for freight/);
-  expect(box).toHaveValue(490);
-  expect(screen.getByText(/Freight for this truck: ₹24,500/)).toBeInTheDocument();
-  fireEvent.change(box, { target: { value: "500" } });
+  expect(box).toHaveValue(500);
   expect(screen.getByText(/Freight for this truck: ₹25,000/)).toBeInTheDocument();
+  fireEvent.change(box, { target: { value: "480" } });
+  expect(screen.getByText(/Freight for this truck: ₹24,000/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Save truck" }));
-  await waitFor(() => expect(update).toHaveBeenCalledWith(expect.objectContaining({ freight_qty_kg: 50000 })));
+  await waitFor(() => expect(update).toHaveBeenCalledWith(expect.objectContaining({ freight_qty_kg: 48000 })));
   expect(eq).toHaveBeenCalledWith("id", "t1");
 });

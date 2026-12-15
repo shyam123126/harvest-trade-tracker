@@ -16,7 +16,7 @@ const perUnit = (u: string | null | undefined) => unitInfo(u).scale;
 const who = (v: string | null | undefined) => (v === "supplier" ? "Seller" : v === "buyer" ? "Buyer" : "Us");
 
 /** Profit summary and receivables/payables where every row opens the items and working behind its figure. */
-export function DealBreakdown({ d, trucks, expenses, lines = [], extraKg = {} }: { d: DealSummary; trucks: TruckSummary[]; expenses: Expense[]; lines?: DealLine[]; extraKg?: Record<string, number> }) {
+export function DealBreakdown({ d, trucks, expenses, lines = [] }: { d: DealSummary; trucks: TruckSummary[]; expenses: Expense[]; lines?: DealLine[] }) {
   const extras = lines.filter((l) => l.item_id);
   const adj = useQuery(q.adjustments({ deal_id: d.id ?? "" }));
   const cross = useQuery(q.crossDues(d.id ?? ""));
@@ -46,7 +46,7 @@ export function DealBreakdown({ d, trucks, expenses, lines = [], extraKg = {} }:
     return { label: `Truck ${t.vehicle_no ?? ""}`, detail: w ? `${kg(w)} ÷ ${perUnit(u)} = ${(w / perUnit(u)).toLocaleString("en-IN")} ${unitWord(u)} × ${inr(rate)} / ${unitWord(u)}` : "weight not entered yet", amount: (w / perUnit(u)) * rate };
   });
   const freightLines = (filter: (t: TruckSummary) => boolean): Line[] => live.filter(filter).map((t) => {
-    const qty = t.freight_qty_kg != null ? n(t.freight_qty_kg) : n(t.buyer_net_kg) + (extraKg[t.id ?? ""] ?? 0);
+    const qty = t.freight_qty_kg != null ? n(t.freight_qty_kg) : n(t.freight_default_kg);
     return { label: `Freight ${t.vehicle_no ?? ""}${t.transporter_name ? ` · ${t.transporter_name}` : ""}`,
       detail: t.freight_rate != null ? `${kg(qty)} ÷ ${perUnit(t.freight_rate_unit)} × ${inr(t.freight_rate)} / ${unitWord(t.freight_rate_unit)} · borne by ${who(t.paid_by)}` : `entered directly · borne by ${who(t.paid_by)}`,
       amount: n(t.freight_amount) };

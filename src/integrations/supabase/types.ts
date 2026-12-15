@@ -2796,6 +2796,7 @@ export type Database = {
           driver_mobile: string | null
           driver_name: string | null
           freight_amount: number | null
+          freight_default_kg: number | null
           freight_paid: number | null
           freight_qty_kg: number | null
           freight_rate: number | null
@@ -2979,6 +2980,7 @@ export type Database = {
         Args: { _side: string; _truck: string }
         Returns: number
       }
+      truck_freight_added_kg: { Args: { _truck: string }; Returns: number }
       weight_unit: { Args: { _unit: string }; Returns: boolean }
     }
     Enums: {

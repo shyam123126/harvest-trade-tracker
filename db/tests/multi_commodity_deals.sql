@@ -25,7 +25,7 @@ begin
   if r.sales_amount <> 367133.33 or r.sales_tax <> 7466.67 or r.sales_total <> 374600 then raise exception 'sales: % % %', r.sales_amount, r.sales_tax, r.sales_total; end if;
   if r.supplier_balance <> 357500 then raise exception 'supplier balance: %', r.supplier_balance; end if;
   select freight_amount into fr from deal_trucks where id = t;
-  if fr <> 14800 then raise exception 'freight should follow all unloaded weight: %', fr; end if;
+  if fr <> 15000 then raise exception 'freight should follow all weight loaded by the seller: %', fr; end if;
   select sum(l.credit) into ap from journal_lines l join journal_entries e on e.id = l.entry_id
     where e.deal_id = d and e.source_type = 'purchase' and e.reversed_by_id is null and not e.is_reversal and l.party_id = s;
   if ap <> 357500 then raise exception 'purchase posting: %', ap; end if;
