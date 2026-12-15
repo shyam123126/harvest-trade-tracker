@@ -70,7 +70,9 @@ export const q = {
   dealLines: (dealId: string) => queryOptions({ queryKey: ["deal-lines", dealId], queryFn: async () =>
     must(await supabase.from("deal_item_summary").select("*").eq("deal_id", dealId).order("line_no")) }),
   allDealLines: () => queryOptions({ queryKey: ["deal-lines", "all"], queryFn: async () =>
-    must(await supabase.from("deal_item_summary").select("deal_id, quantity_unit, loaded_quantity, delivered_quantity").order("deal_id").order("line_no")) }),
+    must(await supabase.from("deal_item_summary").select("*").order("deal_id").order("line_no")) }),
+  allTruckItems: () => queryOptions({ queryKey: ["truck-items", "all"], queryFn: async () =>
+    must(await supabase.from("truck_item_details").select("*").order("truck_id")) }),
   truckItems: (dealId: string) => queryOptions({ queryKey: ["truck-items", dealId], queryFn: async () =>
     must(await supabase.from("truck_item_details").select("*").eq("deal_id", dealId)) }),
   categories: () => queryOptions({ queryKey: ["categories"], queryFn: async () =>

@@ -5,6 +5,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { AppShell } from "@/components/crm/app-shell";
 import { Empty, Money, Section, StatCard, StatusBadge } from "@/components/crm/ui-bits";
 import { PeriodFilter } from "@/components/crm/period-filter";
+import { productRows } from "@/lib/deal-lines";
 import { q, n } from "@/lib/db";
 import { quantityLabel } from "@/lib/measurement-units";
 import { fmtDate, inr, labelize } from "@/lib/format";
@@ -44,12 +45,13 @@ function Dashboard() {
   }, [d]);
   const byCommodity = useMemo(() => {
     const m = new Map<string, { name: string; unit: string; qty: number; sales: number; profit: number; deals: number }>();
-    for (const x of d) {
-      const k = `${x.commodity_name ?? "—"}|${x.quantity_unit ?? "quintal"}`; const e = m.get(k) ?? { name: x.commodity_name ?? "—", unit: x.quantity_unit ?? "quintal", qty: 0, sales: 0, profit: 0, deals: 0 };
-      e.qty += n(x.delivered_quantity); e.sales += n(x.sales_amount); e.profit += n(x.net_profit); e.deals += 1; m.set(k, e);
+    // One row per commodity line, so a mixed deal adds each product's own quantity and sales.
+    for (const r of productRows(d, dealLines.data ?? [])) {
+      const k = `${r.commodity}|${r.unit}`; const e = m.get(k) ?? { name: r.commodity, unit: r.unit, qty: 0, sales: 0, profit: 0, deals: 0 };
+      e.qty += r.delivered; e.sales += r.sales; e.profit += r.profit; e.deals += r.firstOfCommodity ? 1 : 0; m.set(k, e);
     }
-    return [...m.entries()];
-  }, [d]);
+    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0]));
+  }, [d, dealLines.data]);
 
   /** Every commodity line of the period's deals, so mixed deals count all their products. */
   const quantitySummary = (side: "loaded" | "delivered") => {

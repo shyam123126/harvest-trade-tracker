@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { q, n } from "@/lib/db";
+import { productRows } from "@/lib/deal-lines";
 import { exportToExcel } from "@/lib/export";
 import { fmtDate, inr, labelize, num } from "@/lib/format";
 import { pageHead } from "@/lib/head";
@@ -55,45 +56,71 @@ function ReportsBody() {
   const payments = useQuery(q.payments());
   const parties = useQuery(q.parties());
   const accounts = useQuery(q.accountBalances());
+  const dealLines = useQuery(q.allDealLines());
+  const truckItems = useQuery(q.allTruckItems());
 
   const { cols, rows, dated } = useMemo((): { cols: Col[]; rows: Row[]; dated: boolean } => {
     const range = periodRange(p.period, p.from, p.to);
     const ds = (deals.data ?? []).filter((d) => d.status !== "cancelled" && d.status !== "draft" && inRange(d.deal_date, range));
     const dealById = new Map(ds.map((d) => [d.id, d]));
-    const profitFields = {
-      deals: () => 1, qty: (d: (typeof ds)[number]) => n(d.delivered_quantity), purchase: (d: (typeof ds)[number]) => n(d.purchase_amount),
-      sales: (d: (typeof ds)[number]) => n(d.sales_amount), expenses: (d: (typeof ds)[number]) => n(d.loading_exp) + n(d.unloading_exp) + n(d.transport_exp) + n(d.other_exp),
-      profit: (d: (typeof ds)[number]) => n(d.net_profit),
-    };
+    // One row per commodity line: a mixed deal reports each product's own quantity, purchase and sales,
+    // and its freight, expenses and adjustments are shared between products by sales value.
+    const pr = productRows(ds, dealLines.data ?? []);
+    type PR = (typeof pr)[number];
+    const profitFields = (first: (r: PR) => boolean) => ({
+      deals: (r: PR) => (first(r) ? 1 : 0), qty: (r: PR) => r.delivered, purchase: (r: PR) => r.purchase,
+      sales: (r: PR) => r.sales, expenses: (r: PR) => r.costs, profit: (r: PR) => r.profit,
+    });
     const profitCols = (first: string): Col[] => [{ h: first, k: "name" }, { h: "Deals", k: "deals", t: "num" }, { h: "Delivered quantity", k: "qty", t: "num" },
-      { h: "Purchase", k: "purchase", t: "money" }, { h: "Sales", k: "sales", t: "money" }, { h: "Expenses", k: "expenses", t: "money" }, { h: "Net profit", k: "profit", t: "money" }];
+      { h: "Purchase", k: "purchase", t: "money" }, { h: "Sales", k: "sales", t: "money" }, { h: "Expenses & adjustments", k: "expenses", t: "money" }, { h: "Net profit", k: "profit", t: "money" }];
+    const mainName = (dealId: string | null) => (dealLines.data ?? []).find((l) => l.deal_id === dealId && !l.item_id)?.commodity_name ?? dealById.get(dealId)?.commodity_name ?? "";
+    const liveTrucks = (trucks.data ?? []).filter((t) => t.status !== "cancelled" && dealById.has(t.deal_id));
+    const truckById = new Map(liveTrucks.map((t) => [t.id, t]));
+    const liveItems = (truckItems.data ?? []).filter((x) => truckById.has(x.truck_id));
     switch (key) {
       case "deal_profit": return { dated: true, cols: [{ h: "Deal", k: "deal" }, { h: "Date", k: "date" }, { h: "Commodity", k: "commodity" }, { h: "Supplier", k: "supplier" }, { h: "Buyer", k: "buyer" },
         { h: "Unit", k: "unit" }, { h: "Loaded quantity", k: "loaded", t: "num" }, { h: "Delivered quantity", k: "delivered", t: "num" }, { h: "Purchase", k: "purchase", t: "money" }, { h: "Sales", k: "sales", t: "money" },
-        { h: "Expenses", k: "expenses", t: "money" }, { h: "Net profit", k: "profit", t: "money" }, { h: "Basis", k: "basis" }],
-        rows: ds.map((d) => ({ deal: d.deal_no ?? "", date: fmtDate(d.deal_date), commodity: d.commodity_name ?? "", supplier: d.supplier_name ?? "", buyer: d.buyer_name ?? "",
-          unit: unitInfo(d.quantity_unit).short, loaded: n(d.loaded_quantity), delivered: n(d.delivered_quantity), purchase: n(d.purchase_amount), sales: n(d.sales_amount),
-          expenses: n(d.loading_exp) + n(d.unloading_exp) + n(d.transport_exp) + n(d.other_exp), profit: n(d.net_profit), basis: d.is_final ? "Final" : "Estimate" })) };
-      case "monthly": return { dated: true, cols: profitCols("Month"), rows: sumBy(ds, (d) => `${(d.deal_date ?? "").slice(0, 7)} · ${unitInfo(d.quantity_unit).short}`, profitFields) };
-      case "commodity": return { dated: true, cols: profitCols("Commodity"), rows: sumBy(ds, (d) => `${d.commodity_name ?? "—"} · ${unitInfo(d.quantity_unit).short}`, profitFields) };
+        { h: "Expenses & adjustments", k: "expenses", t: "money" }, { h: "Net profit", k: "profit", t: "money" }, { h: "Basis", k: "basis" }],
+        rows: pr.map((r) => ({ deal: r.deal.deal_no ?? "", date: fmtDate(r.deal.deal_date), commodity: r.commodity, supplier: r.deal.supplier_name ?? "", buyer: r.deal.buyer_name ?? "",
+          unit: unitInfo(r.unit).short, loaded: r.loaded, delivered: r.delivered, purchase: r.purchase, sales: r.sales,
+          expenses: r.costs, profit: r.profit, basis: r.deal.is_final ? "Final" : "Estimate" })) };
+      case "monthly": return { dated: true, cols: profitCols("Month"), rows: sumBy(pr, (r) => `${(r.deal.deal_date ?? "").slice(0, 7)} · ${unitInfo(r.unit).short}`, profitFields((r) => r.firstOfUnit)) };
+      case "commodity": return { dated: true, cols: profitCols("Commodity"), rows: sumBy(pr, (r) => `${r.commodity} · ${unitInfo(r.unit).short}`, profitFields((r) => r.firstOfCommodity)) };
       case "supplier": return { dated: true, cols: [{ h: "Supplier", k: "name" }, { h: "Deals", k: "deals", t: "num" }, { h: "Loaded quantity", k: "qty", t: "num" }, { h: "Purchase incl. GST", k: "total", t: "money" }, { h: "Paid", k: "paid", t: "money" }, { h: "Balance due", k: "due", t: "money" }],
-        rows: sumBy(ds, (d) => `${d.supplier_name ?? "—"} · ${unitInfo(d.quantity_unit).short}`, { deals: () => 1, qty: (d) => n(d.loaded_quantity), total: (d) => n(d.purchase_total), paid: (d) => n(d.supplier_paid), due: (d) => n(d.supplier_balance) }) };
+        rows: sumBy(pr, (r) => `${r.deal.supplier_name ?? "—"} · ${unitInfo(r.unit).short}`, { deals: (r) => (r.firstOfUnit ? 1 : 0), qty: (r) => r.loaded, total: (r) => r.purchaseTotal, paid: (r) => n(r.deal.supplier_paid) * r.supplierShare, due: (r) => n(r.deal.supplier_balance) * r.supplierShare }) };
       case "buyer": return { dated: true, cols: [{ h: "Buyer", k: "name" }, { h: "Deals", k: "deals", t: "num" }, { h: "Delivered quantity", k: "qty", t: "num" }, { h: "Sales incl. GST", k: "total", t: "money" }, { h: "Received", k: "paid", t: "money" }, { h: "Balance due", k: "due", t: "money" }],
-        rows: sumBy(ds, (d) => `${d.buyer_name ?? "—"} · ${unitInfo(d.quantity_unit).short}`, { deals: () => 1, qty: (d) => n(d.delivered_quantity), total: (d) => n(d.sales_total), paid: (d) => n(d.buyer_received), due: (d) => n(d.buyer_balance) }) };
+        rows: sumBy(pr, (r) => `${r.deal.buyer_name ?? "—"} · ${unitInfo(r.unit).short}`, { deals: (r) => (r.firstOfUnit ? 1 : 0), qty: (r) => r.delivered, total: (r) => r.salesTotal, paid: (r) => n(r.deal.buyer_received) * r.buyerShare, due: (r) => n(r.deal.buyer_balance) * r.buyerShare }) };
       case "receivable": case "payable": case "party_balances": {
         const list = (parties.data ?? []).filter((x) => key === "party_balances" ? Math.abs(n(x.balance)) > 0.005 : key === "receivable" ? n(x.balance) > 0.005 : n(x.balance) < -0.005);
         return { dated: false, cols: [{ h: "Party", k: "name" }, { h: "City", k: "city" }, { h: "Mobile", k: "mobile" },
           ...(key === "party_balances" ? [{ h: "Receivable", k: "rec", t: "money" as const }, { h: "Payable", k: "pay", t: "money" as const }] : [{ h: "Amount", k: key === "receivable" ? "rec" : "pay", t: "money" as const }])],
           rows: list.map((x) => ({ name: x.name ?? "", city: x.city ?? "", mobile: x.mobile ?? "", rec: Math.max(n(x.balance), 0), pay: Math.max(-n(x.balance), 0) })) };
       }
-      case "freight": return { dated: true, cols: [{ h: "Transporter", k: "name" }, { h: "Trucks", k: "trucks", t: "num" }, { h: "Loaded quantity", k: "qty", t: "num" }, { h: "Freight", k: "freight", t: "money" }, { h: "Paid", k: "paid", t: "money" }, { h: "Balance due", k: "due", t: "money" }],
-        rows: sumBy((trucks.data ?? []).filter((t) => t.status !== "cancelled" && dealById.has(t.deal_id)), (t) => `${t.transporter_name ?? "No transporter"} · ${unitInfo(dealById.get(t.deal_id)?.quantity_unit).short}`,
-          { trucks: () => 1, qty: (t) => { const unit = dealById.get(t.deal_id)?.quantity_unit; return isWeightUnit(unit) ? n(t.supplier_net_kg)/unitInfo(unit).scale : n(t.supplier_quantity); }, freight: (t) => n(t.freight_amount), paid: (t) => n(t.freight_paid), due: (t) => n(t.freight_amount) - n(t.freight_paid) }) };
-      case "shortage": return { dated: true, cols: [{ h: "Deal", k: "deal" }, { h: "Vehicle", k: "vehicle" }, { h: "Transporter", k: "transporter" }, { h: "Supplier", k: "supplier" }, { h: "Buyer", k: "buyer" },
-        { h: "Loaded quantity", k: "loaded" }, { h: "Delivered quantity", k: "delivered" }, { h: "Shortage", k: "short" }, { h: "Shortage %", k: "pct" }],
-        rows: (trucks.data ?? []).filter((t) => (isWeightUnit(dealById.get(t.deal_id)?.quantity_unit) ? t.buyer_net_kg : t.buyer_quantity) != null && t.status !== "cancelled" && dealById.has(t.deal_id)).map((t) => { const d = dealById.get(t.deal_id); return {
-          deal: d?.deal_no ?? "", vehicle: t.vehicle_no ?? "", transporter: t.transporter_name ?? "", supplier: d?.supplier_name ?? "", buyer: d?.buyer_name ?? "",
-          loaded: quantityLabel(isWeightUnit(d?.quantity_unit) ? n(t.supplier_net_kg)/unitInfo(d?.quantity_unit).scale : t.supplier_quantity,d?.quantity_unit), delivered: quantityLabel(isWeightUnit(d?.quantity_unit) ? n(t.buyer_net_kg)/unitInfo(d?.quantity_unit).scale : t.buyer_quantity,d?.quantity_unit), short: quantityLabel(isWeightUnit(d?.quantity_unit) ? n(t.shortage_kg)/unitInfo(d?.quantity_unit).scale : t.shortage_quantity,d?.quantity_unit), pct: isWeightUnit(d?.quantity_unit) ? `${num(t.shortage_pct)}%` : "—" }; }) };
+      case "freight": {
+        // Each truck's first commodity, then its additional commodities; a truck is counted once per measuring unit.
+        const seen = new Set<string>();
+        const once = (truckId: string | null, unit: string) => { const k = `${truckId}|${unit}`; if (seen.has(k)) return 0; seen.add(k); return 1; };
+        const main = liveTrucks.map((t) => { const unit = dealById.get(t.deal_id)?.quantity_unit ?? "quintal"; return {
+          name: `${t.transporter_name ?? "No transporter"} · ${unitInfo(unit).short}`, trucks: once(t.id, unit), qty: isWeightUnit(unit) ? n(t.supplier_net_kg) / unitInfo(unit).scale : n(t.supplier_quantity),
+          freight: n(t.freight_amount), paid: n(t.freight_paid), due: n(t.freight_amount) - n(t.freight_paid) }; });
+        const extra = liveItems.map((x) => { const unit = x.quantity_unit ?? "quintal"; return {
+          name: `${truckById.get(x.truck_id)?.transporter_name ?? "No transporter"} · ${unitInfo(unit).short}`, trucks: once(x.truck_id, unit), qty: n(x.supplier_quantity), freight: 0, paid: 0, due: 0 }; });
+        return { dated: true, cols: [{ h: "Transporter", k: "name" }, { h: "Trucks", k: "trucks", t: "num" }, { h: "Loaded quantity", k: "qty", t: "num" }, { h: "Freight", k: "freight", t: "money" }, { h: "Paid", k: "paid", t: "money" }, { h: "Balance due", k: "due", t: "money" }],
+          rows: sumBy([...main, ...extra], (x) => x.name, { trucks: (x) => x.trucks, qty: (x) => x.qty, freight: (x) => x.freight, paid: (x) => x.paid, due: (x) => x.due }) };
+      }
+      case "shortage": {
+        const main = liveTrucks.filter((t) => (isWeightUnit(dealById.get(t.deal_id)?.quantity_unit) ? t.buyer_net_kg : t.buyer_quantity) != null).map((t) => { const d = dealById.get(t.deal_id); const w = isWeightUnit(d?.quantity_unit); const sc = unitInfo(d?.quantity_unit).scale; return {
+          deal: d?.deal_no ?? "", vehicle: t.vehicle_no ?? "", commodity: mainName(t.deal_id), transporter: t.transporter_name ?? "", supplier: d?.supplier_name ?? "", buyer: d?.buyer_name ?? "",
+          loaded: quantityLabel(w ? n(t.supplier_net_kg) / sc : t.supplier_quantity, d?.quantity_unit), delivered: quantityLabel(w ? n(t.buyer_net_kg) / sc : t.buyer_quantity, d?.quantity_unit),
+          short: quantityLabel(w ? n(t.shortage_kg) / sc : t.shortage_quantity, d?.quantity_unit), pct: w ? `${num(t.shortage_pct)}%` : "—" }; });
+        const extra = liveItems.filter((x) => x.buyer_quantity != null).map((x) => { const t = truckById.get(x.truck_id); const d = dealById.get(x.deal_id); const short = n(x.supplier_quantity) - n(x.buyer_quantity); return {
+          deal: d?.deal_no ?? "", vehicle: x.vehicle_no ?? "", commodity: x.commodity_name ?? "", transporter: t?.transporter_name ?? "", supplier: d?.supplier_name ?? "", buyer: d?.buyer_name ?? "",
+          loaded: quantityLabel(x.supplier_quantity, x.quantity_unit), delivered: quantityLabel(x.buyer_quantity, x.quantity_unit), short: quantityLabel(short, x.quantity_unit),
+          pct: isWeightUnit(x.quantity_unit) && n(x.supplier_quantity) > 0 ? `${num(Math.round((short / n(x.supplier_quantity)) * 10000) / 100)}%` : "—" }; });
+        return { dated: true, cols: [{ h: "Deal", k: "deal" }, { h: "Vehicle", k: "vehicle" }, { h: "Commodity", k: "commodity" }, { h: "Transporter", k: "transporter" }, { h: "Supplier", k: "supplier" }, { h: "Buyer", k: "buyer" },
+          { h: "Loaded quantity", k: "loaded" }, { h: "Delivered quantity", k: "delivered" }, { h: "Shortage", k: "short" }, { h: "Shortage %", k: "pct" }],
+          rows: [...main, ...extra].sort((a, b) => a.deal.localeCompare(b.deal) || a.vehicle.localeCompare(b.vehicle)) };
+      }
       case "expenses": return { dated: true, cols: [{ h: "Date", k: "date" }, { h: "Deal", k: "deal" }, { h: "Category", k: "cat" }, { h: "Side", k: "side" }, { h: "Paid to", k: "payee" }, { h: "Note", k: "note" },
         { h: "Amount", k: "taxable", t: "money" }, { h: "GST", k: "tax", t: "money" }, { h: "Total", k: "total", t: "money" }],
         rows: (expenses.data ?? []).filter((e) => inRange(e.expense_date, range)).map((e) => ({ date: fmtDate(e.expense_date), deal: e.deal_no ?? "", cat: e.category_name ?? "", side: labelize(e.side),
@@ -112,7 +139,7 @@ function ReportsBody() {
         rows: ds.filter((d) => n(d.purchase_tax) || n(d.sales_tax)).map((d) => ({ deal: d.deal_no ?? "", date: fmtDate(d.deal_date), supplier: d.supplier_name ?? "", buyer: d.buyer_name ?? "",
           pt: n(d.purchase_amount), ptax: n(d.purchase_tax), st: n(d.sales_amount), stax: n(d.sales_tax), net: n(d.sales_tax) - n(d.purchase_tax) })) };
     }
-  }, [key, p, deals.data, trucks.data, expenses.data, payments.data, parties.data, accounts.data]);
+  }, [key, p, deals.data, trucks.data, expenses.data, payments.data, parties.data, accounts.data, dealLines.data, truckItems.data]);
 
   const totals = cols.map((c) => (c.t && !["qty","loaded","delivered","short"].includes(c.k) ? rows.reduce((s, x) => s + Number(x[c.k] ?? 0), 0) : null));
   const fmt = (c: Col, v: string | number | undefined) => c.t === "money" ? inr(v) : c.t === "num" ? num(v) : String(v ?? "");
@@ -131,6 +158,7 @@ function ReportsBody() {
         </div>
       </div>
       <Section title={title}>
+        {["deal_profit", "monthly", "commodity", "supplier", "buyer"].includes(key) && rows.length > 0 && <p className="mb-2 text-xs text-muted-foreground">Deals with several commodities show one line per commodity. Their freight, expenses, payments and dues are shared between the commodities by value, so the totals match the deals.</p>}
         {rows.length === 0 ? <Empty>Nothing to show for this report{dated ? " in the selected dates" : ""}.</Empty> : (
           <div className="overflow-x-auto"><Table>
             <TableHeader><TableRow>{cols.map((c) => <TableHead key={c.k} className={c.t ? "text-right" : undefined}>{c.h}</TableHead>)}</TableRow></TableHeader>
