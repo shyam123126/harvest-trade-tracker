@@ -87,11 +87,15 @@ function Dashboard() {
         <StatCard label="Total Payables" value={inr(payables)} tone="bad" hint="All parties, today" />
         <StatCard label="Cash & Bank" value={inr((cash.data ?? []).reduce((a, x) => a + n(x.balance), 0))} />
         <StatCard label="Accrued Deal Profit" value={inr(sum((x) => n(x.net_profit)))} tone={sum((x) => n(x.net_profit)) >= 0 ? "good" : "bad"} hint="All active deals, on quantities recorded so far" />
-        <StatCard label="Total Deals" value={d.length} />
-        <StatCard label="Purchase Value" value={inr(sum((x) => n(x.purchase_amount)))} />
-        <StatCard label="Sales Value" value={inr(sum((x) => n(x.sales_amount)))} />
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard label="Qty Purchased" value={quantitySummary("loaded")} hint="Quantities grouped by measuring unit" />
         <StatCard label="Qty Sold" value={quantitySummary("delivered")} hint="Quantities grouped by measuring unit" />
+        <StatCard label="Total Deals" value={d.length} />
+      </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <StatCard label="Purchase Value" value={inr(sum((x) => n(x.purchase_amount)))} />
+        <StatCard label="Sales Value" value={inr(sum((x) => n(x.sales_amount)))} />
         <StatCard label="Realized Profit" value={inr(realized.reduce((a, x) => a + n(x.net_profit), 0))} tone="good" hint={`${realized.length} fully delivered deals`} />
       </div>
 
