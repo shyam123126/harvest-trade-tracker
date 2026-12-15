@@ -21,6 +21,7 @@ it("keeps only truck details, with no freight boxes, when the seller arranges tr
   render(<TruckDialog open onOpenChange={vi.fn()} dealId="deal-test" onSaved={vi.fn()} truck={{ deal_id: "deal-test", vehicle_no: "KA02CD5678", transport_by: "supplier" }} />);
   expect(screen.queryByLabelText(/Agreed freight price/)).toBeNull();
   expect(screen.queryByText("Cost borne by")).toBeNull();
+  expect(screen.queryByText("Transport company")).toBeNull();
   expect(screen.getByText(/no freight is recorded/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Save truck" }));
   await waitFor(() => expect(insert).toHaveBeenCalledWith(expect.objectContaining({ vehicle_no: "KA02CD5678", transport_by: "supplier" })));

@@ -64,13 +64,13 @@ export function TruckDialog({ open, onOpenChange, dealId, truck, rateUnit = "qui
         <DialogHeader><DialogTitle>{f.id ? "Edit truck" : "Add truck"}</DialogTitle></DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1 sm:col-span-2"><Label>Transport arranged by</Label>
-            <Select value={f.transport_by ?? "us"} onValueChange={(v) => setF((p) => v === "us" ? { ...p, transport_by: v, paid_by: "us", payer: "us", freight_rate: weightBased ? 0 : null, freight_amount: 0 } : { ...p, transport_by: v })}>
+            <Select value={f.transport_by ?? "us"} onValueChange={(v) => setF((p) => v === "us" ? { ...p, transport_by: v, paid_by: "us", payer: "us", freight_rate: weightBased ? 0 : null, freight_amount: 0 } : { ...p, transport_by: v, transporter_id: null })}>
               <SelectTrigger aria-label="Transport arranged by"><SelectValue /></SelectTrigger>
               <SelectContent><SelectItem value="us">Us — we manage the freight</SelectItem><SelectItem value="supplier">Seller — truck details only</SelectItem><SelectItem value="buyer">Buyer — truck details only</SelectItem></SelectContent>
             </Select>
             {!ours && <p className="text-xs text-muted-foreground">The {arranger} arranges and pays this truck. Only its details are kept for communication: no freight is recorded, nothing is owed to a transporter and deal profit is not affected.</p>}
           </div>
-          <div className="space-y-1"><Label>Transport company</Label><PartySelect role="transporter" value={f.transporter_id ?? null} onChange={(v) => set("transporter_id", v)} placeholder="Search transporter" /></div>
+          {ours && <div className="space-y-1"><Label>Transport company</Label><PartySelect role="transporter" value={f.transporter_id ?? null} onChange={(v) => set("transporter_id", v)} placeholder="Search transporter" /></div>}
           <div className="space-y-1"><Label htmlFor="vehicle">Vehicle registration no. *</Label><Input id="vehicle" value={f.vehicle_no} onChange={(e) => set("vehicle_no", e.target.value)} placeholder="KA01AB1234" /></div>
           <div className="space-y-1"><Label>Driver name</Label><Input value={f.driver_name ?? ""} onChange={(e) => set("driver_name", e.target.value)} /></div>
           <div className="space-y-1"><Label>Driver mobile</Label><Input value={f.driver_mobile ?? ""} onChange={(e) => set("driver_mobile", e.target.value)} /></div>
