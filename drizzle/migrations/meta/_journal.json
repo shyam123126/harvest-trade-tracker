@@ -1,41 +1,5 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": [
-    {
-      "idx": 0,
-      "version": "7",
-      "when": 1797337017710,
-      "tag": "0000_restore_starting_records",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "7",
-      "when": 1797337445463,
-      "tag": "0001_multi_commodity_deals",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "7",
-      "when": 1797338301796,
-      "tag": "0002_expense_commodity_split",
-      "breakpoints": true
-    },
-    {
-      "idx": 3,
-      "version": "7",
-      "when": 1797338764308,
-      "tag": "0003_full_sample_data",
-      "breakpoints": true
-    },
-    {
-      "idx": 4,
-      "version": "7",
-      "when": 1797340175907,
-      "tag": "0004_truck_transport_arranged_by",
-      "breakpoints": true
-    }
-  ]
+  "entries": []
 }
