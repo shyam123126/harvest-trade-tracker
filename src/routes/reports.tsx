@@ -100,10 +100,11 @@ function ReportsBody() {
         // Each truck's first commodity, then its additional commodities; a truck is counted once per measuring unit.
         const seen = new Set<string>();
         const once = (truckId: string | null, unit: string) => { const k = `${truckId}|${unit}`; if (seen.has(k)) return 0; seen.add(k); return 1; };
-        const main = liveTrucks.map((t) => { const unit = dealById.get(t.deal_id)?.quantity_unit ?? "quintal"; return {
+        // Trucks arranged by the seller or buyer carry no freight of ours and stay out of this report.
+        const main = liveTrucks.filter((t) => (t.transport_by ?? "us") === "us").map((t) => { const unit = dealById.get(t.deal_id)?.quantity_unit ?? "quintal"; return {
           name: `${t.transporter_name ?? "No transporter"} · ${unitInfo(unit).short}`, trucks: once(t.id, unit), qty: isWeightUnit(unit) ? n(t.supplier_net_kg) / unitInfo(unit).scale : n(t.supplier_quantity),
           freight: n(t.freight_amount), paid: n(t.freight_paid), due: n(t.freight_amount) - n(t.freight_paid) }; });
-        const extra = liveItems.map((x) => { const unit = x.quantity_unit ?? "quintal"; return {
+        const extra = liveItems.filter((x) => (truckById.get(x.truck_id)?.transport_by ?? "us") === "us").map((x) => { const unit = x.quantity_unit ?? "quintal"; return {
           name: `${truckById.get(x.truck_id)?.transporter_name ?? "No transporter"} · ${unitInfo(unit).short}`, trucks: once(x.truck_id, unit), qty: n(x.supplier_quantity), freight: 0, paid: 0, due: 0 }; });
         return { dated: true, cols: [{ h: "Transporter", k: "name" }, { h: "Trucks", k: "trucks", t: "num" }, { h: "Loaded quantity", k: "qty", t: "num" }, { h: "Freight", k: "freight", t: "money" }, { h: "Paid", k: "paid", t: "money" }, { h: "Balance due", k: "due", t: "money" }],
           rows: sumBy([...main, ...extra], (x) => x.name, { trucks: (x) => x.trucks, qty: (x) => x.qty, freight: (x) => x.freight, paid: (x) => x.paid, due: (x) => x.due }) };

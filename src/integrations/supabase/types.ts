@@ -512,6 +512,7 @@ export type Database = {
           status: Database["public"]["Enums"]["truck_status"]
           supplier_net_kg: number
           supplier_quantity: number | null
+          transport_by: string
           transporter_id: string | null
           updated_at: string
           vehicle_no: string
@@ -538,6 +539,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["truck_status"]
           supplier_net_kg?: number
           supplier_quantity?: number | null
+          transport_by?: string
           transporter_id?: string | null
           updated_at?: string
           vehicle_no: string
@@ -563,6 +565,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["truck_status"]
           supplier_net_kg?: number
           supplier_quantity?: number | null
+          transport_by?: string
           transporter_id?: string | null
           updated_at?: string
           vehicle_no?: string
@@ -2756,6 +2759,7 @@ export type Database = {
           status: Database["public"]["Enums"]["truck_status"] | null
           supplier_net_kg: number | null
           supplier_quantity: number | null
+          transport_by: string | null
           transporter_id: string | null
           transporter_name: string | null
           updated_at: string | null

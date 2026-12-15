@@ -284,24 +284,24 @@ function DealBody() {
 
         <TabsContent value="transport" forceMount className="deal-print-tab space-y-4">
           <Section title="Trucks" actions={!locked && <Button size="sm" onClick={() => { setTruckEdit(null); setTruckOpen(true); }}><Plus className="h-4 w-4" />Add truck</Button>}>
-            {tr.length === 0 ? <Empty>No trucks yet. Add a truck with its vehicle and freight details.</Empty> : (
+            {tr.length === 0 ? <Empty>No trucks yet. Add a truck with its vehicle details, and freight if we arrange the transport.</Empty> : (
               <div className="overflow-x-auto"><Table>
                 <TableHeader><TableRow><TableHead>Vehicle</TableHead><TableHead>Transporter</TableHead><TableHead>Status</TableHead>
                   <TableHead className="text-right">Loaded ({unit.short})</TableHead><TableHead className="text-right">Delivered ({unit.short})</TableHead><TableHead className="text-right">Shortage</TableHead>
                   <TableHead className="text-right">Charge</TableHead><TableHead>Borne by</TableHead>
                   <TableHead className="text-right">Freight</TableHead><TableHead className="text-right">Paid</TableHead><TableHead className="text-right">Due</TableHead><TableHead className="no-print" /></TableRow></TableHeader>
                 <TableBody>
-                  {tr.map((t) => { const due = (t.payer ?? "us") === "us" ? n(t.freight_amount) - n(t.freight_paid) : 0; return (
+                  {tr.map((t) => { const ours = (t.transport_by ?? "us") === "us"; const due = ours && (t.payer ?? "us") === "us" ? n(t.freight_amount) - n(t.freight_paid) : 0; return (
                     <TableRow key={t.id}>
                       <TableCell><div className="font-medium">{t.vehicle_no}</div><div className="text-xs text-muted-foreground">{t.lr_no ? `LR ${t.lr_no} · ` : ""}{fmtDate(t.loading_date)}</div></TableCell>
                       <TableCell>{t.transporter_name ?? "—"}</TableCell><TableCell><StatusBadge s={t.status} /></TableCell>
                       <TableCell className="text-right tabular-nums">{num(weightBased ? fromStoredQuantity(n(t.supplier_net_kg), d.quantity_unit ?? "quintal") : t.supplier_quantity)}{extraCell(t, "supplier")}</TableCell>
                       <TableCell className="text-right tabular-nums">{(weightBased ? t.buyer_net_kg : t.buyer_quantity) == null ? "—" : num(weightBased ? fromStoredQuantity(n(t.buyer_net_kg), d.quantity_unit ?? "quintal") : t.buyer_quantity)}{extraCell(t, "buyer")}</TableCell>
                       <TableCell className="text-right tabular-nums">{weightBased ? (t.shortage_kg == null ? "—" : `${num(t.shortage_kg)} kg (${num(t.shortage_pct)}%)`) : (t.shortage_quantity == null ? "—" : quantityLabel(t.shortage_quantity, d.quantity_unit))}</TableCell>
-                      <TableCell className="text-right tabular-nums whitespace-nowrap">{t.freight_rate == null ? "Direct amount" : <><div>{inr(t.freight_rate)} / {unitInfo(t.freight_rate_unit).short}</div><div className="text-xs font-normal text-muted-foreground">{quantityLabel(fromStoredQuantity(t.freight_qty_kg != null ? n(t.freight_qty_kg) : n(t.buyer_net_kg) + (extraKg[t.id ?? ""] ?? 0), d.quantity_unit ?? "quintal"), d.quantity_unit)}</div></>}</TableCell>
-                      <TableCell>{paidByLabel(t.paid_by)}{t.payer !== t.paid_by && <span className="block text-xs text-muted-foreground">paid by {paidByLabel(t.payer)}</span>}</TableCell>
-                      <TableCell className="text-right tabular-nums">{inr(t.freight_amount)}</TableCell><TableCell className="text-right tabular-nums">{inr(t.freight_paid)}</TableCell>
-                      <TableCell className="text-right tabular-nums">{inr(due)}</TableCell>
+                      <TableCell className="text-right tabular-nums whitespace-nowrap">{!ours ? "—" : t.freight_rate == null ? "Direct amount" : <><div>{inr(t.freight_rate)} / {unitInfo(t.freight_rate_unit).short}</div><div className="text-xs font-normal text-muted-foreground">{quantityLabel(fromStoredQuantity(t.freight_qty_kg != null ? n(t.freight_qty_kg) : n(t.buyer_net_kg) + (extraKg[t.id ?? ""] ?? 0), d.quantity_unit ?? "quintal"), d.quantity_unit)}</div></>}</TableCell>
+                      <TableCell>{!ours ? <><span>{paidByLabel(t.transport_by)}</span><span className="block text-xs text-muted-foreground">arranges transport · details only</span></> : paidByLabel(t.paid_by)}{ours && t.payer !== t.paid_by && <span className="block text-xs text-muted-foreground">paid by {paidByLabel(t.payer)}</span>}</TableCell>
+                      <TableCell className="text-right tabular-nums">{ours ? inr(t.freight_amount) : "—"}</TableCell><TableCell className="text-right tabular-nums">{ours ? inr(t.freight_paid) : "—"}</TableCell>
+                      <TableCell className="text-right tabular-nums">{ours ? inr(due) : "—"}</TableCell>
                       <TableCell className="no-print whitespace-nowrap text-right">{!locked && t.id && <>
                         {t.transporter_id && due > 0 && <Button size="sm" variant="outline" onClick={() => pay({ type: "transporter_payment", partyId: t.transporter_id ?? "", dealId, truckId: t.id ?? "", amount: due })}>Pay</Button>}
                         <Button size="icon" variant="ghost" aria-label={`Edit truck ${t.vehicle_no}`} onClick={() => void editTruck(t.id ?? "")}><Pencil className="h-4 w-4" /></Button>

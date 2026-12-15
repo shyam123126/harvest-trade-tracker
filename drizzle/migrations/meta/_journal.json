@@ -29,6 +29,13 @@
       "when": 1797338764308,
       "tag": "0003_full_sample_data",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797340175907,
+      "tag": "0004_truck_transport_arranged_by",
+      "breakpoints": true
     }
   ]
 }

@@ -44,3 +44,5 @@
 - [x] Expense entry asks which commodities share the expense (All or selected) and whether to split by value or quantity (54 tests pass)
 - [ ] Click through the Shared by choice on a two-commodity deal in the signed-in app — waits for the first account to be created
 - [x] Sample data covers every feature (mixed-commodity deal, bags with GST, parameters, shared expenses, direct payments, cancelled and draft entries); trial load + removal passes (db/tests/sample_data.sql)
+- [x] Trucks arranged by the seller or buyer are saved as details only (no freight, no transporter dues)
+- [ ] Dashboard "Recent Payments" box circled by the owner with no instruction — waits for their answer
