@@ -8,6 +8,8 @@ export type TruckSummary = Pub["Views"]["truck_summary"]["Row"];
 export type PartyBalance = Pub["Views"]["party_balances"]["Row"];
 export type PaymentSummary = Pub["Views"]["payment_summary"]["Row"];
 export type AdjustmentSummary = Pub["Views"]["adjustment_summary"]["Row"];
+export type OwnLedgerRow = { id: string; account_id: string; party_name: string; entry_date: string; entry_no: string | null; description: string | null;
+  is_reversal: boolean; deal_no: string | null; debit: number; credit: number; created_at: string };
 export type SettlementSummary = Pub["Views"]["settlement_summary"]["Row"];
 export type Expense = Pub["Views"]["expense_report"]["Row"];
 export type DealLine = Pub["Views"]["deal_item_summary"]["Row"];
@@ -60,6 +62,20 @@ export const q = {
     must(await supabase.from("account_balances").select("*").order("name")) }),
   accountTxns: () => queryOptions({ queryKey: ["account-txns"], queryFn: async () =>
     must(await supabase.from("account_transactions").select("*").order("txn_date")) }),
+  /** Every posting to our own books (purchase, sales, freight, expenses, GST): no party or cash accounts. */
+  ownLedger: () => queryOptions({ queryKey: ["own-ledger"], queryFn: async () => {
+    const out: OwnLedgerRow[] = [];
+    for (let from = 0; ; from += 1000) {
+      const page = must(await supabase.from("journal_lines")
+        .select("id, debit, credit, accounts!inner(id, name, kind), journal_entries!inner(entry_date, entry_no, description, is_reversal, created_at, deals(deal_no))")
+        .in("accounts.kind", ["purchase", "sales", "freight", "expense", "tax"]).order("id").range(from, from + 999));
+      for (const r of page) out.push({ id: r.id, account_id: r.accounts.id, party_name: r.accounts.name, entry_date: r.journal_entries.entry_date, entry_no: r.journal_entries.entry_no,
+        description: r.journal_entries.description, is_reversal: r.journal_entries.is_reversal, deal_no: r.journal_entries.deals?.deal_no ?? null,
+        debit: r.debit, credit: r.credit, created_at: r.journal_entries.created_at });
+      if (page.length < 1000) break;
+    }
+    return out.sort((a, b) => a.entry_date.localeCompare(b.entry_date) || a.created_at.localeCompare(b.created_at));
+  } }),
   commodities: () => queryOptions({ queryKey: ["commodities"], queryFn: async () =>
     must(await supabase.from("commodities").select("*").order("name")) }),
   commodityParams: () => queryOptions({ queryKey: ["commodity-params"], queryFn: async () =>

@@ -31,8 +31,8 @@ export function particulars(r: { description: string | null; debit: number | nul
   return `${m[1]} – to be paid by us, charged to ${who}`;
 }
 
-export function LedgerTable({ rows, opening, showParty, showDeal, running }: {
-  rows: LedgerRow[]; opening?: number; showParty?: boolean; showDeal?: boolean; running?: boolean;
+export function LedgerTable({ rows, opening, showParty, showDeal, running, partyLabel }: {
+  rows: LedgerRow[]; opening?: number; showParty?: boolean; showDeal?: boolean; running?: boolean; partyLabel?: string;
 }) {
   if (rows.length === 0 && !opening) return <Empty>No ledger entries yet.</Empty>;
   const bals = runningBalances(rows, opening ?? 0);
@@ -42,7 +42,7 @@ export function LedgerTable({ rows, opening, showParty, showDeal, running }: {
     <div className="overflow-x-auto">
       <Table>
         <TableHeader><TableRow>
-          <TableHead>Date</TableHead><TableHead>Entry</TableHead>{showParty && <TableHead>Party</TableHead>}{showDeal && <TableHead>Deal</TableHead>}
+          <TableHead>Date</TableHead><TableHead>Entry</TableHead>{showParty && <TableHead>{partyLabel ?? "Party"}</TableHead>}{showDeal && <TableHead>Deal</TableHead>}
           <TableHead>Particulars</TableHead><TableHead className="text-right">Debit</TableHead><TableHead className="text-right">Credit</TableHead>
           {running && <TableHead className="text-right">Balance</TableHead>}
         </TableRow></TableHeader>

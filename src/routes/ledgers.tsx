@@ -21,13 +21,13 @@ import { pageHead } from "@/lib/head";
 import { inRange, periodRange, type Period } from "@/lib/periods";
 
 export const Route = createFileRoute("/ledgers")({
-  validateSearch: z.object({ party: z.string().optional(), view: z.string().optional(), account: z.string().optional() }),
+  validateSearch: z.object({ party: z.string().optional(), view: z.string().optional(), account: z.string().optional(), own: z.string().optional() }),
   head: () => pageHead("Ledgers", "Party-wise ledgers and cash/bank book with running balances."),
   component: () => <AppShell title="Ledgers"><LedgersBody /></AppShell>,
 });
 
 function LedgersBody() {
-  const { party, view, account } = Route.useSearch();
+  const { party, view, account, own } = Route.useSearch();
   const nav = Route.useNavigate();
   const [p, setP] = useState<{ period: Period; from: string; to: string }>({ period: "all", from: "", to: "" });
   const [adjOpen, setAdjOpen] = useState(false);
@@ -44,6 +44,17 @@ function LedgersBody() {
     return { rows: all.filter((r) => inRange(r.entry_date, range)), opening: before.reduce((s, r) => s + n(r.debit) - n(r.credit), 0) };
   }, [ledger.data, range.from, range.to]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const ownQ = useQuery({ ...q.ownLedger(), enabled: view === "own" });
+  const ours = useMemo(() => {
+    const all = ownQ.data ?? [];
+    const names = [...new Map(all.map((r) => [r.account_id, r.party_name])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+    const picked = own ? all.filter((r) => r.account_id === own) : all;
+    const before = range.from ? picked.filter((r) => r.entry_date < (range.from ?? "")) : [];
+    const list = picked.filter((r) => inRange(r.entry_date, range));
+    const totals = names.map(([id, name]) => ({ id, name, net: all.filter((r) => r.account_id === id && inRange(r.entry_date, range)).reduce((t, r) => t + n(r.debit) - n(r.credit), 0) }));
+    return { names, list, opening: before.reduce((t, r) => t + n(r.debit) - n(r.credit), 0), totals };
+  }, [ownQ.data, own, range.from, range.to]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const money = (accounts.data ?? []).filter((a) => a.kind === "cash" || a.kind === "bank" || a.kind === "financial");
   const acc = account ?? money[0]?.id ?? "";
   const book = useMemo(() => {
@@ -56,9 +67,9 @@ function LedgersBody() {
   }, [txns.data, acc, range.from, range.to]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <Tabs value={view === "cash" ? "cash" : "party"} onValueChange={(v) => void nav({ to: ".", search: (prev) => ({ ...prev, view: v }), replace: true })}>
+    <Tabs value={view === "cash" || view === "own" ? view : "party"} onValueChange={(v) => void nav({ to: ".", search: (prev) => ({ ...prev, view: v }), replace: true })}>
       <div className="no-print mb-3 flex flex-wrap items-center gap-2">
-        <TabsList><TabsTrigger value="party">Party ledger</TabsTrigger><TabsTrigger value="cash">Cash &amp; bank book</TabsTrigger></TabsList>
+        <TabsList><TabsTrigger value="party">Party ledger</TabsTrigger><TabsTrigger value="own">Our ledger</TabsTrigger><TabsTrigger value="cash">Cash &amp; bank book</TabsTrigger></TabsList>
         <PeriodFilter {...p} onChange={setP} />
         <Button size="sm" variant="outline" className="ml-auto" onClick={() => setAdjOpen(true)}><Plus className="h-4 w-4" />Other adjustment</Button>
         <Button size="sm" variant="outline" onClick={() => window.print()}><Printer className="h-4 w-4" />Print / PDF</Button>
@@ -86,6 +97,31 @@ function LedgersBody() {
             <SettlementsList partyId={party} />
           </>
         )}
+      </TabsContent>
+
+      <TabsContent value="own" className="space-y-3">
+        <div className="no-print flex flex-wrap items-center gap-2">
+          <Select value={own ?? "all"} onValueChange={(v) => void nav({ to: ".", search: (prev) => ({ ...prev, own: v === "all" ? undefined : v }), replace: true })}>
+            <SelectTrigger className="h-9 w-64" aria-label="Our account"><SelectValue /></SelectTrigger>
+            <SelectContent><SelectItem value="all">All our accounts</SelectItem>{ours.names.map(([id, name]) => <SelectItem key={id} value={id}>{name}</SelectItem>)}</SelectContent>
+          </Select>
+          <Button size="sm" variant="outline" onClick={() => void exportToExcel("our-ledger", [
+            { header: "Date", value: (r: (typeof ours.list)[number]) => fmtDate(r.entry_date) }, { header: "Entry", value: (r) => r.entry_no }, { header: "Account", value: (r) => r.party_name },
+            { header: "Deal", value: (r) => r.deal_no }, { header: "Particulars", value: (r) => particulars(r) }, { header: "Debit", value: (r) => n(r.debit) }, { header: "Credit", value: (r) => n(r.credit) },
+          ], ours.list)}><Download className="h-4 w-4" />Excel</Button>
+        </div>
+        {ours.totals.length > 0 && (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+            {ours.totals.map((t) => (
+              <div key={t.id} className="rounded-lg border bg-card p-3"><div className="text-xs text-muted-foreground">{t.name}</div>
+                <div className="font-semibold tabular-nums">{inr(Math.abs(t.net))} <span className="text-xs font-normal text-muted-foreground">{Math.abs(t.net) < 0.005 ? "" : t.net > 0 ? "Dr" : "Cr"}</span></div></div>
+            ))}
+          </div>
+        )}
+        <Section title={`Our ledger — ${own ? ours.names.find(([id]) => id === own)?.[1] ?? "Account" : "all our accounts"}`}>
+          {ownQ.isLoading ? <Empty>Loading…</Empty> : own ? <LedgerTable rows={ours.list} opening={ours.opening} running showDeal /> : <LedgerTable rows={ours.list} showParty partyLabel="Account" showDeal />}
+          <p className="mt-2 text-xs text-muted-foreground">Our own books: purchases, sales, freight and expenses we bear, and GST. Debit is a cost or tax we can claim; credit is income or tax we owe. Costs charged to a seller or buyer are not ours, so they appear in that party's ledger instead.</p>
+        </Section>
       </TabsContent>
 
       <TabsContent value="cash" className="space-y-3">
