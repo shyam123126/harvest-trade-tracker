@@ -18,6 +18,19 @@ export function balanceText(b: number): string {
   return `${inr(Math.abs(b))} ${b > 0 ? "Dr" : "Cr"}`;
 }
 
+/**
+ * Wording only. One entry's description is shared by both parties' lines, so a cost we pay
+ * but charge to the seller or buyer is reworded for the line it sits on.
+ */
+export function particulars(r: { description: string | null; debit: number | null; credit: number | null }): string {
+  const text = (r.description ?? "").replace(/\s+[–-]\s*$/, "");
+  const m = /^(.*) – charged to (\w+): paid by us, recovered from \2$/.exec(text);
+  if (!m) return text;
+  const who = m[2] ?? "";
+  if (Number(r.debit ?? 0) > 0) return `${m[1]} – paid by us, ${/buyer/i.test(who) ? `added to ${who}'s bill` : `deducted from ${who}'s payment`}`;
+  return `${m[1]} – to be paid by us, charged to ${who}`;
+}
+
 export function LedgerTable({ rows, opening, showParty, showDeal, running }: {
   rows: LedgerRow[]; opening?: number; showParty?: boolean; showDeal?: boolean; running?: boolean;
 }) {
@@ -44,7 +57,7 @@ export function LedgerTable({ rows, opening, showParty, showDeal, running }: {
               <TableCell className="whitespace-nowrap text-xs">{r.entry_no}</TableCell>
               {showParty && <TableCell>{r.party_name ?? "—"}</TableCell>}
               {showDeal && <TableCell className="whitespace-nowrap text-xs">{r.deal_no ?? "—"}</TableCell>}
-              <TableCell>{r.description}{r.reference ? <span className="text-xs text-muted-foreground"> · {r.reference}</span> : null}
+              <TableCell>{particulars(r)}{r.reference ? <span className="text-xs text-muted-foreground"> · {r.reference}</span> : null}
                 {r.payment_mode ? <span className="text-xs text-muted-foreground"> · {labelize(r.payment_mode)}</span> : null}</TableCell>
               <TableCell className="text-right tabular-nums">{Number(r.debit ?? 0) ? inr(r.debit) : ""}</TableCell>
               <TableCell className="text-right tabular-nums">{Number(r.credit ?? 0) ? inr(r.credit) : ""}</TableCell>

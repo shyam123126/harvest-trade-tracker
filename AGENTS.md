@@ -56,3 +56,5 @@ use the editor.
 - Product-wise reports and the dashboard by-commodity table are built from `productRows` in `src/lib/deal-lines.ts` (one row per `deal_item_summary` line); it is the only place a deal's shared costs, payments and dues are apportioned between commodities, so every report splits them the same way and totals still equal the deal views. Freight follows weight, each expense follows its own `share_commodity_ids` (null = all) and `split_basis`, and the remainder follows sales value; these fields never change deal totals or postings.
 
 - `deal_trucks.transport_by` (us/supplier/buyer) says who arranges a truck; for supplier/buyer the `trucks_arranged_by` trigger forces zero freight and matching borne/paid-by, so such trucks are details-only and the UI just hides freight fields instead of computing anything.
+
+- Ledger "Particulars" text is rendered through `particulars()` in `ledger-table.tsx` (screen and export): one journal entry's description is shared by both parties' lines, so line-specific wording is applied there, never to amounts.

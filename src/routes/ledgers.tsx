@@ -6,7 +6,7 @@ import { Download, Plus, Printer } from "lucide-react";
 import { SettlementsList } from "@/components/crm/settlement-form";
 import { AdjustmentDialog, AdjustmentsList } from "@/components/crm/adjustment-form";
 import { AppShell } from "@/components/crm/app-shell";
-import { LedgerTable, runningBalances } from "@/components/crm/ledger-table";
+import { LedgerTable, particulars, runningBalances } from "@/components/crm/ledger-table";
 import { PartySelect } from "@/components/crm/party-select";
 import { PeriodFilter } from "@/components/crm/period-filter";
 import { Empty, Section } from "@/components/crm/ui-bits";
@@ -71,7 +71,7 @@ function LedgersBody() {
             const bals = runningBalances(rows, opening);
             void exportToExcel(`ledger-${partyName}`, [
               { header: "Date", value: (r: (typeof rows)[number]) => fmtDate(r.entry_date) }, { header: "Entry", value: (r) => r.entry_no }, { header: "Deal", value: (r) => r.deal_no },
-              { header: "Particulars", value: (r) => r.description }, { header: "Debit", value: (r) => n(r.debit) }, { header: "Credit", value: (r) => n(r.credit) },
+              { header: "Particulars", value: (r) => particulars(r) }, { header: "Debit", value: (r) => n(r.debit) }, { header: "Credit", value: (r) => n(r.credit) },
               { header: "Balance", value: (r) => bals[rows.indexOf(r)] ?? 0 },
             ], rows);
           }}><Download className="h-4 w-4" />Excel</Button>}

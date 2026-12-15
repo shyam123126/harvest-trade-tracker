@@ -13,3 +13,20 @@ describe("ledger running balance", () => {
     expect(balanceText(0)).not.toMatch(/Dr|Cr/);
   });
 });
+
+describe("ledger wording for a cost we pay but charge to a party", () => {
+  const d = "Freight TS 98 UE 9433 (DL/2026-27/000012) – charged to Buyer: paid by us, recovered from Buyer";
+  it("reads as added to the bill on the buyer's line", async () => {
+    const { particulars } = await import("@/components/crm/ledger-table");
+    expect(particulars({ description: d, debit: 245000, credit: 0 })).toBe("Freight TS 98 UE 9433 (DL/2026-27/000012) – paid by us, added to Buyer's bill");
+  });
+  it("reads as owed by us on the transporter's line", async () => {
+    const { particulars } = await import("@/components/crm/ledger-table");
+    expect(particulars({ description: d, debit: 0, credit: 245000 })).toBe("Freight TS 98 UE 9433 (DL/2026-27/000012) – to be paid by us, charged to Buyer");
+  });
+  it("drops a dangling dash and leaves other entries alone", async () => {
+    const { particulars } = await import("@/components/crm/ledger-table");
+    expect(particulars({ description: "Varun Teja paid Jagan Traders directly on our behalf, no cash through us –", debit: 1, credit: 0 })).toBe("Varun Teja paid Jagan Traders directly on our behalf, no cash through us");
+    expect(particulars({ description: "Buyer Receipt", debit: 0, credit: 5 })).toBe("Buyer Receipt");
+  });
+});
