@@ -54,3 +54,9 @@ export function settlementAllocations(values: Record<string, string>, items: Set
   if (total < cents) result.push({ deal_id: null, truck_id: null, amount: (cents - total) / 100 });
   return result;
 }
+
+/** Part of a direct payment that no deal or truck takes: it only moves the party's overall account. */
+export function unlinkedAmount(values: Record<string, string>, amount: number): number {
+  const linked = Object.values(values).reduce((a, v) => a + Math.max(Math.round((Number(v) || 0) * 100), 0), 0);
+  return Math.max(Math.round((Number(amount) || 0) * 100) - linked, 0) / 100;
+}

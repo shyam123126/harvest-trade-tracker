@@ -86,4 +86,29 @@ describe("payment window other-party allocations", () => {
     expect(summary).toHaveTextContent("₹50");
     expect(rpc).not.toHaveBeenCalled();
   });
+  it("asks before saving a direct payment where the buyer's deals cover only part: the rest is extra credit", async () => {
+    mount("supplier_payment", "Y");
+    fireEvent.change(screen.getByLabelText("Who paid on our behalf"), { target: { value: "X" } });
+    fireEvent.click(within(screen.getByRole("region", { name: "This party's deals / trucks" })).getByRole("button", { name: "Auto-fill oldest first" }));
+    fireEvent.change(within(screen.getByRole("region", { name: "Other party's deals / trucks" })).getAllByRole("spinbutton")[0]!, { target: { value: "30" } });
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    const box = screen.getByRole("group", { name: "Extra credit" });
+    expect(box).toHaveTextContent("₹20");
+    expect(box).toHaveTextContent("extra credit we are taking from Buyer X");
+    expect(box).not.toHaveTextContent("Seller Y");
+    expect(screen.getByRole("button", { name: "Confirm and save" })).toBeDisabled();
+    fireEvent.click(within(box).getByRole("checkbox"));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm and save" }));
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith("create_settlement_batch", expect.objectContaining({
+      _from_allocations: [{ deal_id: "dealX1", truck_id: null, amount: 30 }, { deal_id: null, truck_id: null, amount: 20 }],
+    })));
+  });
+  it("shows no extra credit box when both sides are fully linked to deals", () => {
+    mount("supplier_payment", "Y");
+    fireEvent.change(screen.getByLabelText("Who paid on our behalf"), { target: { value: "X" } });
+    fireEvent.click(within(screen.getByRole("region", { name: "This party's deals / trucks" })).getByRole("button", { name: "Auto-fill oldest first" }));
+    fireEvent.click(within(screen.getByRole("region", { name: "Other party's deals / trucks" })).getByRole("button", { name: "Auto-fill oldest first" }));
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    expect(screen.queryByRole("group", { name: "Extra credit" })).toBeNull();
+  });
 });

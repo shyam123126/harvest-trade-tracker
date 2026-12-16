@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { q, n, type DealSummary, type TruckSummary, type PaymentType, type PartyRole } from "@/lib/db";
 import { inr, today } from "@/lib/format";
 import { PartySelect } from "./party-select";
-import { settlementItems, settlementAllocations } from "@/lib/settlement-allocations";
+import { settlementItems, settlementAllocations, unlinkedAmount } from "@/lib/settlement-allocations";
 import { SettlementAllocationPanel } from "./settlement-allocation-panel";
 import { DealSummaryToggle } from "./deal-summary-toggle";
 import { AttachmentPicker } from "./attachment-picker";
@@ -54,6 +54,7 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
   const trucks = useQuery(q.allTrucks());
   const parties = useQuery(q.parties());
   const [reviewing, setReviewing] = useState(false);
+  const [creditOk, setCreditOk] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [type, setType] = useState<PaymentType>("supplier_payment");
   const [party, setParty] = useState<string | null>(null);
@@ -73,7 +74,7 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
     setType(preset?.type ?? "supplier_payment"); setParty(preset?.partyId ?? null);
     setAmount(preset?.amount ? String(preset.amount) : ""); setDate(today()); setMode("cash"); setUpi(""); setBankRef(""); setRemarks("");
     setAlloc(preset?.dealId && preset.amount ? { [`${preset.dealId}|${preset.truckId ?? ""}`]: String(preset.amount) } : {});
-    setOther(null); setOtherAlloc({}); setReviewing(false); setFiles([]);
+    setOther(null); setOtherAlloc({}); setReviewing(false); setCreditOk(false); setFiles([]);
     setClientRef(crypto.randomUUID());
   }, [open, preset]);
   const moneyAccounts = (accounts.data ?? []).filter((a) => ["cash", "bank", "financial"].includes(a.kind) && a.active);
@@ -163,6 +164,11 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
     Object.entries(values).filter(([, v]) => Number(v) > 0).map(([k, v]) => ({ key: k, label: items.find((i) => i.key === k)?.label ?? "Deal", amount: Number(v) }));
   const partyLines = allocLines(alloc, openItems);
   const otherLines = allocLines(otherAlloc, otherItems);
+  // In a direct payment the payer gives credit and the receiver takes an advance for whatever no deal absorbs.
+  const payerId = incoming ? party : other; const receiverId = incoming ? other : party;
+  const payerExtra = viaParty ? unlinkedAmount(incoming ? alloc : otherAlloc, amt) : 0;
+  const receiverExtra = viaParty ? unlinkedAmount(incoming ? otherAlloc : alloc, amt) : 0;
+  const needsCreditOk = payerExtra > 0 || receiverExtra > 0;
   const accountName = moneyAccounts.find((a) => a.id === account)?.name ?? "—";
 
   return (
@@ -255,12 +261,23 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
                 )}
               </div>
             ))}
+            {needsCreditOk && (
+              <div role="group" aria-label="Extra credit" className="space-y-2 rounded-md border-2 border-amber-500 bg-amber-50 p-3 text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
+                <p className="font-semibold">Not deducted from any deal</p>
+                {payerExtra > 0 && <p><strong>{inr(payerExtra)}</strong> of what {partyName(payerId)} is paying is not deducted from any deal. It is extra credit we are taking from {partyName(payerId)} — it goes on their account as money we owe them (or reduces what they owe us overall).</p>}
+                {receiverExtra > 0 && <p><strong>{inr(receiverExtra)}</strong> going to {partyName(receiverId)} is not linked to any deal. It stays on their account as an advance and no deal's dues go down for it.</p>}
+                <label className="flex items-start gap-2 font-medium">
+                  <input type="checkbox" className="mt-0.5 size-4" checked={creditOk} onChange={(e) => setCreditOk(e.target.checked)} />
+                  <span>Yes, proceed — keep this amount as credit outside any deal</span>
+                </label>
+              </div>
+            )}
           </div>
         )}
         <DialogFooter>
           {reviewing
-            ? <><Button variant="outline" onClick={() => setReviewing(false)}>Back to edit</Button><Button onClick={() => void save()} disabled={busy}>Confirm and save</Button></>
-            : <><Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button><Button onClick={() => { if (!party) { toast.error("Choose a party"); return; } if (!(amt > 0)) { toast.error("Enter an amount greater than zero"); return; } if (viaParty && !other) { toast.error(incoming ? "Choose the party who received the money" : "Choose the party who paid"); return; } setReviewing(true); }}>Review</Button></>}
+            ? <><Button variant="outline" onClick={() => { setReviewing(false); setCreditOk(false); }}>Back to edit</Button><Button onClick={() => void save()} disabled={busy || (needsCreditOk && !creditOk)}>Confirm and save</Button></>
+            : <><Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button><Button onClick={() => { if (!party) { toast.error("Choose a party"); return; } if (!(amt > 0)) { toast.error("Enter an amount greater than zero"); return; } if (viaParty && !other) { toast.error(incoming ? "Choose the party who received the money" : "Choose the party who paid"); return; } setCreditOk(false); setReviewing(true); }}>Review</Button></>}
         </DialogFooter>
       </DialogContent>
     </Dialog>
