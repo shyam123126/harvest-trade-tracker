@@ -9,6 +9,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { AppShell } from "@/components/crm/app-shell";
 import { DealForm } from "@/components/crm/deal-form";
 import { TruckDialog } from "@/components/crm/truck-form";
+import { FreightWeightDialog, type FreightWeightTruck } from "@/components/crm/freight-weight-dialog";
 import { ExpenseDialog } from "@/components/crm/expense-form";
 import { PaymentDialog, type PaymentPreset } from "@/components/crm/payment-form";
 import { AdjustmentsList } from "@/components/crm/adjustment-form";
@@ -66,6 +67,7 @@ function DealBody() {
   });
   const [editOpen, setEditOpen] = useState(false);
   const [truckOpen, setTruckOpen] = useState(false);
+  const [freightQty, setFreightQty] = useState<FreightWeightTruck | null>(null);
   const [truckEdit, setTruckEdit] = useState<TruckRow | null>(null);
   const [expOpen, setExpOpen] = useState(false);
   const [expSide, setExpSide] = useState<Side>("supplier");
@@ -296,7 +298,7 @@ function DealBody() {
               <div className="overflow-x-auto"><Table>
                 <TableHeader><TableRow><TableHead>Vehicle</TableHead><TableHead>Transporter</TableHead><TableHead>Status</TableHead>
                   <TableHead className="text-right">Loaded ({unit.short})</TableHead><TableHead className="text-right">Delivered ({unit.short})</TableHead><TableHead className="text-right">Shortage</TableHead>
-                  <TableHead className="text-right">Charge</TableHead><TableHead>Borne by</TableHead>
+                  <TableHead className="text-right">Charge</TableHead><TableHead className="text-right">Chargeable qty</TableHead><TableHead>Borne by</TableHead>
                   <TableHead className="text-right">Freight</TableHead><TableHead className="text-right">Paid</TableHead><TableHead className="text-right">Due</TableHead><TableHead className="no-print" /></TableRow></TableHeader>
                 <TableBody>
                   {tr.map((t) => { const ours = (t.transport_by ?? "us") === "us"; const due = ours && (t.payer ?? "us") === "us" ? n(t.freight_amount) - n(t.freight_paid) : 0; return (
@@ -306,7 +308,10 @@ function DealBody() {
                       <TableCell className="text-right tabular-nums">{num(weightBased ? fromStoredQuantity(n(t.supplier_net_kg), d.quantity_unit ?? "quintal") : t.supplier_quantity)}{extraCell(t, "supplier")}</TableCell>
                       <TableCell className="text-right tabular-nums">{(weightBased ? t.buyer_net_kg : t.buyer_quantity) == null ? "—" : num(weightBased ? fromStoredQuantity(n(t.buyer_net_kg), d.quantity_unit ?? "quintal") : t.buyer_quantity)}{extraCell(t, "buyer")}</TableCell>
                       <TableCell className="text-right tabular-nums">{weightBased ? (t.shortage_kg == null ? "—" : `${num(t.shortage_kg)} kg (${num(t.shortage_pct)}%)`) : (t.shortage_quantity == null ? "—" : quantityLabel(t.shortage_quantity, d.quantity_unit))}</TableCell>
-                      <TableCell className="text-right tabular-nums whitespace-nowrap">{!ours ? "—" : t.freight_rate == null ? "Direct amount" : <><div>{inr(t.freight_rate)} / {unitInfo(t.freight_rate_unit).short}</div><div className="text-xs font-normal text-muted-foreground">{quantityLabel(fromStoredQuantity(t.freight_qty_kg != null ? n(t.freight_qty_kg) : n(t.freight_default_kg), d.quantity_unit ?? "quintal"), d.quantity_unit)}</div></>}</TableCell>
+                      <TableCell className="text-right tabular-nums whitespace-nowrap">{!ours ? "—" : t.freight_rate == null ? "Direct amount" : `${inr(t.freight_rate)} / ${unitInfo(t.freight_rate_unit).short}`}</TableCell>
+                      <TableCell className="text-right tabular-nums whitespace-nowrap">{!ours || t.freight_rate == null ? "—" : <>{quantityLabel(fromStoredQuantity(t.freight_qty_kg != null ? n(t.freight_qty_kg) : n(t.freight_default_kg), d.quantity_unit ?? "quintal"), d.quantity_unit)}
+                        {!locked && t.id && <Button size="icon" variant="ghost" className="no-print ml-1 h-7 w-7" aria-label={`Edit chargeable quantity for ${t.vehicle_no}`} onClick={() => setFreightQty({ id: t.id ?? "", vehicle_no: t.vehicle_no ?? "", freight_qty_kg: t.freight_qty_kg, freight_default_kg: t.freight_default_kg })}><Pencil className="h-3.5 w-3.5" /></Button>}
+                        {t.freight_qty_kg != null && <div className="text-xs font-normal text-muted-foreground">set by you</div>}</>}</TableCell>
                       <TableCell>{!ours ? <><span>{paidByLabel(t.transport_by)}</span><span className="block text-xs text-muted-foreground">arranges transport · details only</span></> : paidByLabel(t.paid_by)}{ours && t.payer !== t.paid_by && <span className="block text-xs text-muted-foreground">paid by {paidByLabel(t.payer)}</span>}</TableCell>
                       <TableCell className="text-right tabular-nums">{ours ? inr(t.freight_amount) : "—"}</TableCell><TableCell className="text-right tabular-nums">{ours ? inr(t.freight_paid) : "—"}</TableCell>
                       <TableCell className="text-right tabular-nums">{ours ? inr(due) : "—"}</TableCell>
@@ -319,7 +324,7 @@ function DealBody() {
                   ); })}
                   <TableRow className="font-semibold"><TableCell colSpan={3}>Total</TableCell>
                     <TableCell className="text-right tabular-nums">{multi ? quantityByUnit(lines.map((l) => ({ quantity_unit: l.quantity_unit, value: l.loaded_quantity }))) : num(d.loaded_quantity)}</TableCell><TableCell className="text-right tabular-nums">{multi ? quantityByUnit(lines.map((l) => ({ quantity_unit: l.quantity_unit, value: l.delivered_quantity }))) : num(d.delivered_quantity)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{multi ? quantityByUnit(lines.map((l) => ({ quantity_unit: l.quantity_unit, value: l.shortage_quantity }))) : quantityLabel(d.shortage_quantity, d.quantity_unit)}</TableCell><TableCell /><TableCell /><TableCell className="text-right tabular-nums">{inr(d.freight_total)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{multi ? quantityByUnit(lines.map((l) => ({ quantity_unit: l.quantity_unit, value: l.shortage_quantity }))) : quantityLabel(d.shortage_quantity, d.quantity_unit)}</TableCell><TableCell /><TableCell /><TableCell /><TableCell className="text-right tabular-nums">{inr(d.freight_total)}</TableCell>
                     <TableCell className="text-right tabular-nums">{inr(d.transport_paid)}</TableCell><TableCell className="text-right tabular-nums">{inr(d.transport_balance)}</TableCell><TableCell className="no-print" /></TableRow>
                 </TableBody>
               </Table></div>
@@ -349,6 +354,7 @@ function DealBody() {
 
       {editDialog}
       <TruckDialog open={truckOpen} onOpenChange={setTruckOpen} dealId={dealId} truck={truckEdit} rateUnit={rateUnit.data ?? "quintal"} quantityUnit={d.quantity_unit ?? "quintal"} defaultFreightKg={n(tr.find((t) => t.id === truckEdit?.id)?.freight_default_kg)} onSaved={refresh} />
+      <FreightWeightDialog truck={freightQty} onClose={() => setFreightQty(null)} quantityUnit={d.quantity_unit ?? "quintal"} onSaved={refresh} />
       <ExpenseDialog open={expOpen} onOpenChange={setExpOpen} dealId={dealId} side={expSide} expense={expEdit} onSaved={refresh} />
       <Dialog open={!!proof} onOpenChange={(o) => { if (!o) setProof(null); }}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
