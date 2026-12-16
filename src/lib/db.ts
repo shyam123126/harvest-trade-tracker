@@ -15,6 +15,7 @@ export type Expense = Pub["Views"]["expense_report"]["Row"];
 export type DealLine = Pub["Views"]["deal_item_summary"]["Row"];
 export type TruckItemDetail = Pub["Views"]["truck_item_details"]["Row"];
 export type CrossDue = Pub["Views"]["deal_cross_dues"]["Row"];
+export type PaymentAlert = Pub["Views"]["payment_alerts"]["Row"];
 export type Party = Pub["Tables"]["parties"]["Row"];
 export type Account = Pub["Tables"]["accounts"]["Row"];
 export type PartyRole = Pub["Enums"]["party_role"];
@@ -125,6 +126,12 @@ export const q = {
   tallyMap: () => queryOptions({ queryKey: ["tally-map"], queryFn: async () => must(await supabase.from("tally_ledger_map").select("*")) }),
   tallyQueue: () => queryOptions({ queryKey: ["tally-queue"], queryFn: async () =>
     must(await supabase.from("tally_voucher_queue").select("*").order("entry_date", { ascending: false }).order("created_at", { ascending: false })) }),
+  reminders: () => queryOptions({ queryKey: ["reminders"], queryFn: async () =>
+    must(await supabase.from("payment_reminders").select("*, parties(name), deals(deal_no)").eq("status", "open").order("due_date").order("created_at")) }),
+  paymentAlerts: () => queryOptions({ queryKey: ["payment-alerts"], queryFn: async () =>
+    must(await supabase.from("payment_alerts").select("*").order("days_pending", { ascending: false })) }),
+  reminderSettings: () => queryOptions({ queryKey: ["reminder-settings"], queryFn: async () =>
+    maybe(await supabase.from("reminder_settings").select("*").maybeSingle()) }),
   tallyRuns: () => queryOptions({ queryKey: ["tally-runs"], queryFn: async () =>
     must(await supabase.from("tally_sync_runs").select("*").order("started_at", { ascending: false }).limit(50)) }),
   users: () => queryOptions({ queryKey: ["users"], queryFn: async () => {

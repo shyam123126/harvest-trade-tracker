@@ -10,6 +10,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { supabase } from "@/integrations/supabase/client";
 import { LoginScreen } from "./login-screen";
 import { PaymentDialog } from "./payment-form";
+import { RemindersBell } from "./reminders-bell";
 
 const items = [
   { title: "Dashboard", url: "/", icon: LayoutDashboard },
@@ -80,6 +81,7 @@ export function AppShell({ title, actions, children }: { title: string; actions?
             <h1 className="min-w-0 flex-1 truncate text-base font-semibold">{title}</h1>
             <div className="flex shrink-0 items-center gap-2">
               {actions}
+              <RemindersBell />
               <Button size="sm" variant="outline" onClick={() => setPaymentOpen(true)} aria-label="Record payment"><Wallet className="h-4 w-4" /><span className="hidden sm:inline">Record payment</span></Button>
               <Button asChild size="sm"><Link to="/deals/new"><Plus className="h-4 w-4" /><span className="hidden sm:inline">New Deal</span></Link></Button>
             </div>

@@ -15,6 +15,13 @@
       "when": 1797345312469,
       "tag": "0001_freight_on_seller_weighed_quantity",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797438341580,
+      "tag": "0002_payment_reminders",
+      "breakpoints": true
     }
   ]
 }

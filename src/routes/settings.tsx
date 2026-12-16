@@ -17,6 +17,7 @@ import { q } from "@/lib/db";
 import { fmtDate, inr, labelize } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { PARAMETER_UNITS } from "@/lib/measurement-units";
+import { AlertSettings } from "@/components/crm/alert-settings";
 import { QuantityUnitSelect } from "@/components/crm/quantity-unit-select";
 
 export const Route = createFileRoute("/settings")({
@@ -203,6 +204,8 @@ function SettingsBody() {
           <Button variant="outline" onClick={() => void addCategory()}>Add</Button>
         </div>
       </Section>
+
+      <AlertSettings />
 
       <Section title="Sample data" className="lg:col-span-2">
         <div className="flex flex-wrap items-center justify-between gap-3">

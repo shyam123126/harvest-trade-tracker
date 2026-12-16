@@ -47,7 +47,7 @@ export function viaPartyDirection(type: PaymentType, party: string, otherParty: 
 
 export type PaymentPreset = { type?: PaymentType; partyId?: string; dealId?: string; truckId?: string; amount?: number };
 
-export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; onOpenChange: (o: boolean) => void; preset?: PaymentPreset }) {
+export function PaymentDialog({ open, onOpenChange, preset, onSaved }: { open: boolean; onOpenChange: (o: boolean) => void; preset?: PaymentPreset; onSaved?: () => void }) {
   const qc = useQueryClient();
   const accounts = useQuery(q.accounts());
   const deals = useQuery(q.deals());
@@ -120,6 +120,7 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
     setBusy(false);
     toast.success(`${inr(amt)} settled through another party, no cash or bank used`);
     void qc.invalidateQueries();
+    onSaved?.();
     onOpenChange(false);
   }
 
@@ -154,7 +155,8 @@ export function PaymentDialog({ open, onOpenChange, preset }: { open: boolean; o
     if (paymentId) await attach({ payment_id: paymentId });
     setBusy(false);
     toast.success(`${t?.label ?? "Payment"} of ${inr(amt)} saved`);
-    for (const k of ["payments", "deals", "deal", "parties", "party-ledger", "deal-ledger", "account-balances", "account-txns", "trucks"]) void qc.invalidateQueries({ queryKey: [k] });
+    for (const k of ["payments", "deals", "deal", "parties", "party-ledger", "deal-ledger", "account-balances", "account-txns", "trucks", "payment-alerts"]) void qc.invalidateQueries({ queryKey: [k] });
+    onSaved?.();
     onOpenChange(false);
   }
 

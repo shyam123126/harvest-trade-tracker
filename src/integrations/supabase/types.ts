@@ -1405,6 +1405,25 @@ export type Database = {
           },
         ]
       }
+      payment_alert_snoozes: {
+        Row: {
+          kind: string
+          ref_id: string
+          snooze_until: string
+        }
+        ComputedFields: never
+        Insert: {
+          kind: string
+          ref_id: string
+          snooze_until: string
+        }
+        Update: {
+          kind?: string
+          ref_id?: string
+          snooze_until?: string
+        }
+        Relationships: []
+      }
       payment_allocations: {
         Row: {
           amount: number
@@ -1472,6 +1491,81 @@ export type Database = {
             columns: ["truck_id"]
             isOneToOne: false
             referencedRelation: "truck_summary"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payment_reminders: {
+        Row: {
+          amount: number | null
+          created_at: string
+          created_by: string | null
+          deal_id: string | null
+          direction: string
+          done_at: string | null
+          due_date: string
+          id: string
+          note: string | null
+          party_id: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount?: number | null
+          created_at?: string
+          created_by?: string | null
+          deal_id?: string | null
+          direction: string
+          done_at?: string | null
+          due_date: string
+          id?: string
+          note?: string | null
+          party_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount?: number | null
+          created_at?: string
+          created_by?: string | null
+          deal_id?: string | null
+          direction?: string
+          done_at?: string | null
+          due_date?: string
+          id?: string
+          note?: string | null
+          party_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payment_reminders_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deal_summary"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_reminders_deal_id_fkey"
+            columns: ["deal_id"]
+            isOneToOne: false
+            referencedRelation: "deals"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_reminders_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "parties"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "payment_reminders_party_id_fkey"
+            columns: ["party_id"]
+            isOneToOne: false
+            referencedRelation: "party_balances"
             referencedColumns: ["id"]
           },
         ]
@@ -1568,6 +1662,40 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      reminder_settings: {
+        Row: {
+          buyer_alert: boolean
+          buyer_days: number
+          freight_alert: boolean
+          freight_days: number
+          id: boolean
+          supplier_alert: boolean
+          supplier_days: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          buyer_alert?: boolean
+          buyer_days?: number
+          freight_alert?: boolean
+          freight_days?: number
+          id?: boolean
+          supplier_alert?: boolean
+          supplier_days?: number
+          updated_at?: string
+        }
+        Update: {
+          buyer_alert?: boolean
+          buyer_days?: number
+          freight_alert?: boolean
+          freight_days?: number
+          id?: boolean
+          supplier_alert?: boolean
+          supplier_days?: number
+          updated_at?: string
+        }
+        Relationships: []
       }
       tally_ledger_map: {
         Row: {
@@ -2489,6 +2617,23 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      payment_alerts: {
+        Row: {
+          amount: number | null
+          days_pending: number | null
+          deal_id: string | null
+          deal_no: string | null
+          kind: string | null
+          party_id: string | null
+          party_name: string | null
+          ref_id: string | null
+          since_date: string | null
+          truck_id: string | null
+          vehicle_no: string | null
+        }
+        ComputedFields: never
+        Relationships: []
       }
       payment_summary: {
         Row: {
