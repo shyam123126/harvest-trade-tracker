@@ -34,6 +34,12 @@ it("asks who bears the freight once, without a separate paid-by box", () => {
   expect(screen.queryByText("Payment responsibility")).toBeNull();
 });
 
+it("asks for the chargeable weight for freight only after the truck is saved", () => {
+  render(<TruckDialog open onOpenChange={vi.fn()} dealId="deal-test" onSaved={vi.fn()} />);
+  expect(screen.getByLabelText(/Agreed freight price/)).toBeInTheDocument();
+  expect(screen.queryByLabelText(/Chargeable weight for freight/)).toBeNull();
+});
+
 it("charges freight on the seller's weighed quantity by default and on the weight typed for freight when changed", async () => {
   const eq = vi.fn(async () => ({ error: null })); const update = vi.fn(() => ({ eq }));
   const client = await import("@/integrations/supabase/client");
