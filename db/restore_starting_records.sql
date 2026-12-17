@@ -30,3 +30,4 @@ begin
 end $$;
 insert into public.accounts(code,name,kind,is_system) values ('SETTLE','Direct Settlement Clearing','equity',true)
 on conflict (code) do nothing;
+insert into public.reminder_settings (id) values (true) on conflict (id) do nothing;
