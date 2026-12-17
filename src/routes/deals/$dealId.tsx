@@ -23,6 +23,8 @@ import { Empty, Field, Money, Section, StatCard, StatusBadge } from "@/component
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { DEAL_STAGES } from "@/lib/reminders";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { q, n, type DealLine, type DealSummary, type TruckSummary } from "@/lib/db";
@@ -230,6 +232,16 @@ function DealBody() {
           {(d.loading_location || d.delivery_location) && <p className="text-xs text-muted-foreground">{d.loading_location ?? "—"} to {d.delivery_location ?? "—"}</p>}
         </div>
         <div className="no-print flex flex-wrap items-center gap-2">
+          {!locked && d.status && (
+            <Select value={d.status} onValueChange={(v) => { if (v !== d.status) void setStatus(d.status === "completed" ? { status: v as (typeof DEAL_STAGES)[number], is_finalized: false } : { status: v as (typeof DEAL_STAGES)[number] },
+              `Status changed to ${labelize(v)}`, d.status === "completed" ? "Reopen this completed deal? Its profit goes back to an estimate." : undefined); }}>
+              <SelectTrigger aria-label="Deal status" className="h-8 w-44"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {DEAL_STAGES.map((s) => <SelectItem key={s} value={s}>{labelize(s)}</SelectItem>)}
+                {d.status === "completed" && <SelectItem value="completed">Completed</SelectItem>}
+              </SelectContent>
+            </Select>
+          )}
           {!locked && d.status !== "completed" && (
             <Button size="sm" variant="outline" onClick={() => void setStatus({ status: "completed", is_finalized: true }, "Deal marked completed", "Mark this deal as completed? Its profit becomes final.")}>Mark completed</Button>
           )}

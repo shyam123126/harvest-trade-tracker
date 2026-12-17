@@ -21,7 +21,6 @@ import { fromStoredQuantity, toStoredQuantity, isWeightUnit, unitInfo } from "@/
 
 type Deal = Database["public"]["Tables"]["deals"]["Row"];
 type Insert = Database["public"]["Tables"]["deals"]["Insert"];
-const STATUSES = ["draft", "confirmed", "loading", "in_transit", "partially_delivered", "delivered", "completed", "cancelled"] as const;
 
 export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (id: string) => void; onCancel?: () => void }) {
   const commodities = useQuery(q.commodities());
@@ -158,13 +157,6 @@ export function DealForm({ deal, onSaved, onCancel }: { deal?: Deal; onSaved: (i
           <div className="space-y-1"><Label htmlFor="exp_qty">Expected quantity ({unitInfo(quantityUnit).short})</Label>
             <Input id="exp_qty" type="number" min={0} step="0.001" value={weightBased ? (f.expected_qty_kg != null ? fromStoredQuantity(Number(f.expected_qty_kg), quantityUnit) : "") : (f.expected_quantity ?? "")} onChange={(e) => weightBased ? set("expected_qty_kg", e.target.value === "" ? null : toStoredQuantity(Number(e.target.value), quantityUnit)) : set("expected_quantity", e.target.value === "" ? null : Number(e.target.value))} /></div>
           <div className="space-y-1"><Label>Expected delivery date</Label><Input type="date" value={f.expected_delivery_date ?? ""} onChange={(e) => set("expected_delivery_date", e.target.value)} /></div>
-          {deal && (
-            <div className="space-y-1"><Label>Operational status</Label>
-              <Select value={f.status ?? "confirmed"} onValueChange={(v) => set("status", v as (typeof STATUSES)[number])}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>{STATUSES.map((s) => <SelectItem key={s} value={s}>{s.replace(/_/g, " ")}</SelectItem>)}</SelectContent>
-              </Select></div>
-          )}
           {(!deal || deal.status === "draft") && <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-4">Missing details? Save draft, then reopen it from Deals to continue later. Required fields apply when confirming.</p>}
           <div className="space-y-1 sm:col-span-2 lg:col-span-4"><Label htmlFor="deal-remarks">Remarks</Label><Input id="deal-remarks" value={f.remarks ?? ""} onChange={(e) => set("remarks", e.target.value)} /></div>
         </div>

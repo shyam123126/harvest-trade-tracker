@@ -35,4 +35,12 @@ export function reminderPreset(r: { direction: string; party_id: string; deal_id
   return { type, partyId: r.party_id, ...(amount ? { amount } : {}), ...(dealId ? { dealId } : {}) };
 }
 
-export const ALERT_LABEL: Record<string, string> = { buyer: "Buyer payment overdue", supplier: "Seller payment pending", freight: "Freight unpaid" };
+export const ALERT_LABEL: Record<string, string> = { buyer: "Buyer payment overdue", supplier: "Seller payment pending", freight: "Freight unpaid", transit: "Still in transit" };
+
+/** Statuses the deal page lets the user pick by hand; completing and cancelling have their own buttons. */
+export const DEAL_STAGES = ["confirmed", "loading", "in_transit", "partially_delivered", "delivered"] as const;
+
+/** Entering the seller's quantity means loading is done, so a truck not yet on its way moves to in transit. */
+export function loadedStatus(current: string | null | undefined): { status: "in_transit" } | Record<string, never> {
+  return current == null || current === "pending_loading" || current === "loaded" ? { status: "in_transit" } : {};
+}

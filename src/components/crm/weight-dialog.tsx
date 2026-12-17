@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { today } from "@/lib/format";
 import { fromStoredQuantity, toStoredQuantity, isWeightUnit, unitInfo } from "@/lib/measurement-units";
 import { chargeable, type DeductionDraft } from "@/lib/weight-deductions";
+import { loadedStatus } from "@/lib/reminders";
 import { QuantityUnitSelect } from "./quantity-unit-select";
 
 export type WeighMode = "loading" | "unloading";
@@ -57,6 +58,7 @@ export function WeightDialog({ open, onOpenChange, mode, truck, onSaved, quantit
     const kgv = toStoredQuantity(value, unit);
     setBusy(true);
     // Deductions are replaced first; the chargeable quantity saved after them is what the deal is calculated on.
+    const onTheWay = loadedStatus(truck.status);
     const old = supabase.from("truck_deductions").delete().eq("truck_id", truck.id).eq("side", side);
     const cleared = await (item ? old.eq("deal_item_id", item.deal_item_id) : old.is("deal_item_id", null));
     const added = cleared.error || calc.kept.length === 0 ? cleared : await supabase.from("truck_deductions").insert(calc.kept.map((r) => ({
@@ -67,7 +69,7 @@ export function WeightDialog({ open, onOpenChange, mode, truck, onSaved, quantit
         { truck_id: truck.id, deal_item_id: item.deal_item_id, ...(load ? { supplier_quantity: value } : { buyer_quantity: value }) }, { onConflict: "truck_id,deal_item_id" });
       // The truck moves forward with its load, but a later edit of a loading quantity never sets it back.
       const moved = saved.error ? saved : await supabase.from("deal_trucks").update(load
-        ? { loading_date: date || null, ...(truck.status == null || truck.status === "pending_loading" ? { status: "loaded" as const } : {}) }
+        ? { loading_date: date || null, ...onTheWay }
         : { delivery_date: date || null, status: "delivered" as const }).eq("id", truck.id);
       setBusy(false);
       if (moved.error) { toast.error(moved.error.message); return; }
@@ -76,9 +78,9 @@ export function WeightDialog({ open, onOpenChange, mode, truck, onSaved, quantit
       return;
     }
     const patch = weightBased ? (load
-      ? { supplier_net_kg: kgv, loading_date: date || null, status: "loaded" as const }
+      ? { supplier_net_kg: kgv, loading_date: date || null, ...onTheWay }
       : { buyer_net_kg: kgv, delivery_date: date || null, status: "delivered" as const }) : (load
-      ? { supplier_quantity: value, loading_date: date || null, status: "loaded" as const }
+      ? { supplier_quantity: value, loading_date: date || null, ...onTheWay }
       : { buyer_quantity: value, delivery_date: date || null, status: "delivered" as const });
     const res = await supabase.from("deal_trucks").update(patch).eq("id", truck.id);
     setBusy(false);

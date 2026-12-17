@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import { addDays, bellCount, groupReminders, reminderPreset } from "@/lib/reminders";
+import { addDays, bellCount, groupReminders, loadedStatus, reminderPreset } from "@/lib/reminders";
 import { today } from "@/lib/format";
 
 const { data, updates } = vi.hoisted(() => ({ data: {} as Record<string, unknown[]>, updates: [] as unknown[][] }));
@@ -11,6 +11,7 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: (table: str
   for (const k of ["select", "order", "maybeSingle"]) b[k] = () => b;
   b["eq"] = (...a: unknown[]) => { if (updates.length) updates[updates.length - 1]?.push(...a); return b; };
   b["update"] = (v: unknown) => { updates.push([table, v]); return b; };
+  b["upsert"] = (v: unknown) => { data["__upsert"]?.push(v); return b; };
   b["then"] = (res: (v: unknown) => unknown) => res({ data: data[table] ?? [], error: null });
   return b;
 } } }));
@@ -53,4 +54,26 @@ it("shows the count on the bell, lists reminders and alerts, and marks a reminde
   expect(screen.getByText(/Freight unpaid · 9 days/)).toBeInTheDocument();
   fireEvent.click(screen.getAllByRole("button", { name: "Done" })[0]!);
   await waitFor(() => expect(updates[0]).toEqual(["payment_reminders", expect.objectContaining({ status: "done" }), "id", "r1"]));
+});
+
+it("moves a truck to in transit when the seller's quantity is entered, but never pulls a delivered truck back", () => {
+  expect(loadedStatus("pending_loading")).toEqual({ status: "in_transit" });
+  expect(loadedStatus("loaded")).toEqual({ status: "in_transit" });
+  expect(loadedStatus("delivered")).toEqual({});
+  expect(loadedStatus("cancelled")).toEqual({});
+});
+
+it("lists a deal still in transit without an amount and puts it off by the days chosen in Settings", async () => {
+  const now = today();
+  data["payment_reminders"] = [];
+  data["reminder_settings"] = { transit_days: 1 } as unknown as unknown[];
+  data["payment_alerts"] = [{ kind: "transit", ref_id: "d1", deal_id: "d1", truck_id: null, deal_no: "DL/0002", vehicle_no: "AP09ZZ1111", party_id: "b", party_name: "Varun Teja", amount: null, since_date: addDays(now, -2), days_pending: 2 }];
+  const upserts: unknown[] = [];
+  data["__upsert"] = upserts;
+  render(<QueryClientProvider client={new QueryClient()}><RemindersBell /></QueryClientProvider>);
+  fireEvent.click(await screen.findByRole("button", { name: "Payment reminders, 1 need attention" }));
+  expect(await screen.findByText(/Still in transit · 2 days/)).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Record payment" })).not.toBeInTheDocument();
+  fireEvent.click(await screen.findByRole("button", { name: "Remind again in 1 day" }));
+  await waitFor(() => expect(upserts[0]).toEqual({ kind: "transit", ref_id: "d1", snooze_until: addDays(now, 1) }));
 });

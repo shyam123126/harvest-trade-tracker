@@ -52,6 +52,8 @@ export function RemindersBell() {
   const [pay, setPay] = useState<{ preset: PaymentPreset; reminderId?: string } | null>(null);
   const reminders = useQuery(q.reminders());
   const alerts = useQuery(q.paymentAlerts());
+  const settings = useQuery(q.reminderSettings());
+  const transitDays = Math.max(1, Number(settings.data?.transit_days ?? 2) || 2);
   const deals = useQuery({ ...q.deals(), enabled: open });
   const now = today();
   const rows = (reminders.data ?? []) as Reminder[];
@@ -113,15 +115,17 @@ export function RemindersBell() {
         <div className="min-w-0">
           <Link to="/deals/$dealId" params={{ dealId: a.deal_id ?? "" }} search={{ tab: a.kind === "buyer" ? "buyer" : a.kind === "supplier" ? "supplier" : "transport" }}
             onClick={() => setOpen(false)} className="flex min-w-0 items-center gap-1 text-sm hover:underline">
-            <span className="truncate font-medium">{a.party_name ?? "No transporter"}</span>
+            <span className="truncate font-medium">{a.party_name ?? (a.kind === "transit" ? "No buyer" : "No transporter")}</span>
             <span className="shrink-0 text-xs text-muted-foreground">· {a.deal_no}{a.vehicle_no ? ` · ${a.vehicle_no}` : ""}</span>
           </Link>
           <p className="text-xs text-muted-foreground">{ALERT_LABEL[a.kind ?? ""] ?? "Payment alert"} · {a.days_pending} days since {fmtDate(a.since_date)}</p>
         </div>
-        <span className={`shrink-0 text-sm font-semibold tabular-nums ${a.kind === "buyer" ? "text-success" : "text-loss"}`}>{inr(a.amount)}</span>
+        {a.kind !== "transit" && <span className={`shrink-0 text-sm font-semibold tabular-nums ${a.kind === "buyer" ? "text-success" : "text-loss"}`}>{inr(a.amount)}</span>}
       </div>
       <div className="mt-1 flex flex-wrap items-center gap-1">
-        {a.party_id && <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => recordAlert(a)}><Wallet className="h-3.5 w-3.5" />Record payment</Button>}
+        {a.kind === "transit"
+          ? <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => snoozeAlert(a, addDays(now, transitDays))}>Remind again in {transitDays} {transitDays === 1 ? "day" : "days"}</Button>
+          : a.party_id && <Button size="sm" variant="outline" className="h-7 px-2 text-xs" onClick={() => recordAlert(a)}><Wallet className="h-3.5 w-3.5" />Record payment</Button>}
         <SnoozeMenu onPick={(d) => snoozeAlert(a, d)} />
       </div>
     </li>

@@ -1672,6 +1672,8 @@ export type Database = {
           id: boolean
           supplier_alert: boolean
           supplier_days: number
+          transit_alert: boolean
+          transit_days: number
           updated_at: string
         }
         ComputedFields: never
@@ -1683,6 +1685,8 @@ export type Database = {
           id?: boolean
           supplier_alert?: boolean
           supplier_days?: number
+          transit_alert?: boolean
+          transit_days?: number
           updated_at?: string
         }
         Update: {
@@ -1693,6 +1697,8 @@ export type Database = {
           id?: boolean
           supplier_alert?: boolean
           supplier_days?: number
+          transit_alert?: boolean
+          transit_days?: number
           updated_at?: string
         }
         Relationships: []
