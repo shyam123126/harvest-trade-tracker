@@ -12,7 +12,7 @@ import type { Party } from "@/lib/db";
 
 type Form = Omit<Party, "id" | "created_at" | "updated_at" | "created_by" | "is_sample">;
 const empty: Form = {
-  name: "", contact_person: "", mobile: "", alt_mobile: "", address: "", city: "", state: "", gstin: "", pan: "",
+  name: "", contact_person: "", mobile: "", alt_mobile: "", address: "", city: "", state: "", pincode: "", gstin: "", pan: "",
   opening_balance: 0, opening_balance_type: "dr", bank_details: "", notes: "", active: true,
 };
 
@@ -31,9 +31,10 @@ export function PartyFormDialog({ open, onOpenChange, party, onSaved }: {
 
   async function save() {
     if (!f.name.trim()) { toast.error("Party name is required"); return; }
+    if (f.pincode && !/^[1-9][0-9]{5}$/.test(f.pincode)) { toast.error("PIN code must be 6 digits"); return; }
     if (f.gstin && !/^[0-9A-Z]{15}$/.test(f.gstin.toUpperCase())) { toast.error("GSTIN must be 15 characters"); return; }
     setBusy(true);
-    const payload = { ...f, gstin: f.gstin ? f.gstin.toUpperCase() : null, pan: f.pan ? f.pan.toUpperCase() : null, opening_balance: Number(f.opening_balance) || 0 };
+    const payload = { ...f, pincode: f.pincode || null, gstin: f.gstin ? f.gstin.toUpperCase() : null, pan: f.pan ? f.pan.toUpperCase() : null, opening_balance: Number(f.opening_balance) || 0 };
     const res = party
       ? await supabase.from("parties").update(payload).eq("id", party.id).select("id").single()
       : await supabase.from("parties").insert(payload).select("id").single();
@@ -57,6 +58,7 @@ export function PartyFormDialog({ open, onOpenChange, party, onSaved }: {
           <div className="space-y-1"><Label>Alternate number</Label><Input value={f.alt_mobile ?? ""} onChange={(e) => set("alt_mobile", e.target.value)} /></div>
           <div className="space-y-1"><Label>City</Label><Input value={f.city ?? ""} onChange={(e) => set("city", e.target.value)} /></div>
           <div className="space-y-1"><Label>State</Label><Input value={f.state ?? ""} onChange={(e) => set("state", e.target.value)} /></div>
+          <div className="space-y-1"><Label htmlFor="p-pin">PIN code</Label><Input id="p-pin" inputMode="numeric" maxLength={6} value={f.pincode ?? ""} onChange={(e) => set("pincode", e.target.value.replace(/\D/g, ""))} /></div>
           <div className="space-y-1"><Label>GSTIN</Label><Input value={f.gstin ?? ""} onChange={(e) => set("gstin", e.target.value)} /></div>
           <div className="space-y-1"><Label>PAN</Label><Input value={f.pan ?? ""} onChange={(e) => set("pan", e.target.value)} /></div>
           <div className="space-y-1">

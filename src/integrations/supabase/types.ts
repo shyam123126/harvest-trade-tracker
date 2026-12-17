@@ -178,6 +178,40 @@ export type Database = {
         }
         Relationships: []
       }
+      business_profile: {
+        Row: {
+          address: string | null
+          address2: string | null
+          gstin: string | null
+          id: boolean
+          pincode: string | null
+          place: string | null
+          trade_name: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          address?: string | null
+          address2?: string | null
+          gstin?: string | null
+          id?: boolean
+          pincode?: string | null
+          place?: string | null
+          trade_name?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          address2?: string | null
+          gstin?: string | null
+          id?: boolean
+          pincode?: string | null
+          place?: string | null
+          trade_name?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       commodities: {
         Row: {
           active: boolean
@@ -497,8 +531,12 @@ export type Database = {
           created_at: string
           deal_id: string
           delivery_date: string | null
+          distance_km: number | null
           driver_mobile: string | null
           driver_name: string | null
+          eway_bill_no: string | null
+          eway_doc_date: string | null
+          eway_doc_no: string | null
           freight_amount: number
           freight_qty_kg: number | null
           freight_rate: number | null
@@ -524,8 +562,12 @@ export type Database = {
           created_at?: string
           deal_id: string
           delivery_date?: string | null
+          distance_km?: number | null
           driver_mobile?: string | null
           driver_name?: string | null
+          eway_bill_no?: string | null
+          eway_doc_date?: string | null
+          eway_doc_no?: string | null
           freight_amount?: number
           freight_qty_kg?: number | null
           freight_rate?: number | null
@@ -550,8 +592,12 @@ export type Database = {
           created_at?: string
           deal_id?: string
           delivery_date?: string | null
+          distance_km?: number | null
           driver_mobile?: string | null
           driver_name?: string | null
+          eway_bill_no?: string | null
+          eway_doc_date?: string | null
+          eway_doc_no?: string | null
           freight_amount?: number
           freight_qty_kg?: number | null
           freight_rate?: number | null
@@ -1165,6 +1211,7 @@ export type Database = {
           opening_balance: number
           opening_balance_type: Database["public"]["Enums"]["balance_type"]
           pan: string | null
+          pincode: string | null
           state: string | null
           updated_at: string
         }
@@ -1187,6 +1234,7 @@ export type Database = {
           opening_balance?: number
           opening_balance_type?: Database["public"]["Enums"]["balance_type"]
           pan?: string | null
+          pincode?: string | null
           state?: string | null
           updated_at?: string
         }
@@ -1208,6 +1256,7 @@ export type Database = {
           opening_balance?: number
           opening_balance_type?: Database["public"]["Enums"]["balance_type"]
           pan?: string | null
+          pincode?: string | null
           state?: string | null
           updated_at?: string
         }
@@ -2877,6 +2926,23 @@ export type Database = {
             referencedColumns: ["crm_txn_id"]
           },
         ]
+      }
+      truck_eway_lines: {
+        Row: {
+          deal_id: string | null
+          gst_pct: number | null
+          gst_type: string | null
+          hsn_code: string | null
+          product_name: string | null
+          quantity: number | null
+          quantity_unit: string | null
+          sort_order: number | null
+          tax_amount: number | null
+          taxable_amount: number | null
+          truck_id: string | null
+        }
+        ComputedFields: never
+        Relationships: []
       }
       truck_item_details: {
         Row: {

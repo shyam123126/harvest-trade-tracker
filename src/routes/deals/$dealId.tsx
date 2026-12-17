@@ -3,13 +3,14 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { z } from "zod";
-import { Paperclip, Pencil, Plus, Printer, Trash2 } from "lucide-react";
+import { FileText, Paperclip, Pencil, Plus, Printer, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import { AppShell } from "@/components/crm/app-shell";
 import { DealForm } from "@/components/crm/deal-form";
 import { TruckDialog } from "@/components/crm/truck-form";
 import { FreightWeightDialog, type FreightWeightTruck } from "@/components/crm/freight-weight-dialog";
+import { EwayBillDialog } from "@/components/crm/eway-bill-dialog";
 import { ExpenseDialog } from "@/components/crm/expense-form";
 import { PaymentDialog, type PaymentPreset } from "@/components/crm/payment-form";
 import { AdjustmentsList } from "@/components/crm/adjustment-form";
@@ -70,6 +71,7 @@ function DealBody() {
   const [editOpen, setEditOpen] = useState(false);
   const [truckOpen, setTruckOpen] = useState(false);
   const [freightQty, setFreightQty] = useState<FreightWeightTruck | null>(null);
+  const [ewayTruck, setEwayTruck] = useState<string | null>(null);
   const [truckEdit, setTruckEdit] = useState<TruckRow | null>(null);
   const [expOpen, setExpOpen] = useState(false);
   const [expSide, setExpSide] = useState<Side>("supplier");
@@ -327,7 +329,7 @@ function DealBody() {
                       <TableCell>{!ours ? <><span>{paidByLabel(t.transport_by)}</span><span className="block text-xs text-muted-foreground">arranges transport · details only</span></> : paidByLabel(t.paid_by)}{ours && t.payer !== t.paid_by && <span className="block text-xs text-muted-foreground">paid by {paidByLabel(t.payer)}</span>}</TableCell>
                       <TableCell className="text-right tabular-nums">{ours ? inr(t.freight_amount) : "—"}</TableCell><TableCell className="text-right tabular-nums">{ours ? inr(t.freight_paid) : "—"}</TableCell>
                       <TableCell className="text-right tabular-nums">{ours ? inr(due) : "—"}</TableCell>
-                      <TableCell className="no-print whitespace-nowrap text-right">{!locked && t.id && <>
+                      <TableCell className="no-print whitespace-nowrap text-right">{t.id && <Button size="sm" variant="outline" className="mr-1" aria-label={`e-Way Bill for ${t.vehicle_no}`} onClick={() => setEwayTruck(t.id ?? null)}><FileText className="h-4 w-4" />e-Way Bill</Button>}{!locked && t.id && <>
                         {t.transporter_id && due > 0 && <Button size="sm" variant="outline" onClick={() => pay({ type: "transporter_payment", partyId: t.transporter_id ?? "", dealId, truckId: t.id ?? "", amount: due })}>Pay</Button>}
                         <Button size="icon" variant="ghost" aria-label={`Edit truck ${t.vehicle_no}`} onClick={() => void editTruck(t.id ?? "")}><Pencil className="h-4 w-4" /></Button>
                         <Button size="icon" variant="ghost" aria-label={`Remove truck ${t.vehicle_no}`} onClick={() => void removeRow("deal_trucks", t.id ?? "", "truck")}><Trash2 className="h-4 w-4" /></Button>
@@ -366,6 +368,7 @@ function DealBody() {
 
       {editDialog}
       <TruckDialog open={truckOpen} onOpenChange={setTruckOpen} dealId={dealId} truck={truckEdit} rateUnit={rateUnit.data ?? "quintal"} quantityUnit={d.quantity_unit ?? "quintal"} defaultFreightKg={n(tr.find((t) => t.id === truckEdit?.id)?.freight_default_kg)} onSaved={refresh} />
+      <EwayBillDialog truckId={ewayTruck} onClose={() => setEwayTruck(null)} onSaved={refresh} />
       <FreightWeightDialog truck={freightQty} onClose={() => setFreightQty(null)} quantityUnit={d.quantity_unit ?? "quintal"} onSaved={refresh} />
       <ExpenseDialog open={expOpen} onOpenChange={setExpOpen} dealId={dealId} side={expSide} expense={expEdit} onSaved={refresh} />
       <Dialog open={!!proof} onOpenChange={(o) => { if (!o) setProof(null); }}>

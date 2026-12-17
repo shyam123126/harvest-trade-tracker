@@ -62,3 +62,5 @@ use the editor.
 - `truck_deductions` holds named deductions per truck, side and optional deal item; truck quantity columns stay the chargeable figure, so weighed = chargeable + deductions and views/postings are unchanged.
 
 - Freight by rate uses `freight_qty_kg` when typed, else the seller's weighed load before deductions (`truck_freight_added_kg`); the UI shows `truck_summary.freight_default_kg` and never adds weights itself.
+
+- e-Way Bill files are built by `src/lib/eway-bill.ts` in the portal's bulk-upload shape from the `truck_eway_lines` view (quantity loaded at the seller, sale rate, GST via `gst_split`); the builder only formats and validates, and our own GSTIN lives in the single-row `business_profile` table.

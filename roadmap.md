@@ -47,3 +47,5 @@
 - [x] Trucks arranged by the seller or buyer are saved as details only (no freight, no transporter dues)
 - [x] Payment reminders in the top-bar bell with automatic alerts set in Settings; trucks switch to In transit when the seller's quantity is entered; sample data adds example reminders
 - [ ] Click through the reminder bell and the automatic In transit status in the signed-in app — waits for the first account to be created
+- [x] e-Way Bill file per truck (Transportation tab) with our business details in Settings and PIN code on parties (database trial + 84 tests pass)
+- [ ] Upload a real e-Way Bill file on the government portal to confirm it is accepted — waits on the owner (needs their portal login)
