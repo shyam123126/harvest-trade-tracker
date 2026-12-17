@@ -37,8 +37,10 @@ export function selectedDue(deals: DealSides[], ids: string[], partyId: string, 
   return deals.filter((d) => d.id && ids.includes(d.id)).map((d) => dealDue(d, partyId, direction)).filter((x) => x.matches).reduce((a, x) => a + x.amount, 0);
 }
 
+type ReminderPreset = { type: PaymentType; partyId: string; amount?: number; dealId?: string; split?: { dealId: string; amount: number }[] };
+
 /** What the payment window starts with when a reminder is turned into a payment. */
-export function reminderPreset(r: { direction: string; party_id: string; deal_id: string | null; amount: number | null }, linked?: DealSides | DealSides[]) {
+export function reminderPreset(r: { direction: string; party_id: string; deal_id: string | null; amount: number | null }, linked?: DealSides | DealSides[]): ReminderPreset {
   const deals = linked ? (Array.isArray(linked) ? linked : [linked]) : [];
   const deal = deals[0];
   const collect = r.direction === "collect";
