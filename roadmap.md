@@ -45,3 +45,5 @@
 - [ ] Click through the Shared by choice on a two-commodity deal in the signed-in app — waits for the first account to be created
 - [x] Sample data covers every feature (mixed-commodity deal, bags with GST, parameters, shared expenses, direct payments, cancelled and draft entries); trial load + removal passes (db/tests/sample_data.sql)
 - [x] Trucks arranged by the seller or buyer are saved as details only (no freight, no transporter dues)
+- [x] Payment reminders in the top-bar bell with automatic alerts set in Settings; trucks switch to In transit when the seller's quantity is entered; sample data adds example reminders
+- [ ] Click through the reminder bell and the automatic In transit status in the signed-in app — waits for the first account to be created

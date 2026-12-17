@@ -48,8 +48,8 @@ function SettingsBody() {
     const { data, error } = await supabase.rpc("generate_sample_data");
     setSampleBusy(null);
     if (error) { toast.error(error.message); return; }
-    const result = data as { parties?: number; deals?: number; trucks?: number; payments?: number; adjustments?: number } | null;
-    toast.success(`Sample set added: ${result?.deals ?? 0} deals, ${result?.trucks ?? 0} trucks and ${result?.payments ?? 0} payments`);
+    const result = data as { parties?: number; deals?: number; trucks?: number; payments?: number; adjustments?: number; reminders?: number } | null;
+    toast.success(`Sample set added: ${result?.deals ?? 0} deals, ${result?.trucks ?? 0} trucks, ${result?.payments ?? 0} payments and ${result?.reminders ?? 0} reminders`);
     void qc.invalidateQueries();
   }
   async function removeSample() {

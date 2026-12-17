@@ -20,9 +20,11 @@ begin
   select count(*) into n from deal_parameters p join deals d on d.id = p.deal_id where d.is_sample; if n <> 4 then raise exception 'parameters: %', n; end if;
   select count(*) into n from deal_summary where is_sample and (supplier_balance < -1 or buyer_balance < -1);
   msg := msg || format(' | overpaid deals %s | cash %s', n, (select string_agg(name || ' ' || balance, ', ') from account_balances where kind in ('cash','bank')));
+  select count(*) into n from payment_reminders; if n <> 5 then raise exception 'reminders: %', n; end if;
+  select count(*) into n from payment_reminders where status = 'open' and due_date < current_date; if n <> 1 then raise exception 'overdue reminders: %', n; end if;
   perform remove_sample_data();
   if exists(select 1 from deals where is_sample) or exists(select 1 from parties where is_sample) or exists(select 1 from payments where is_sample)
-     or exists(select 1 from party_settlements) or exists(select 1 from journal_lines) or exists(select 1 from truck_items) then
+     or exists(select 1 from party_settlements) or exists(select 1 from journal_lines) or exists(select 1 from truck_items) or exists(select 1 from payment_reminders) then
     raise exception 'sample data was not fully removed'; end if;
   raise exception 'SAMPLE_OK % | %', res, msg;
 end $$;
