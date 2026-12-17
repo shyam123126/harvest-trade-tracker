@@ -63,4 +63,4 @@ use the editor.
 
 - Freight by rate uses `freight_qty_kg` when typed, else the seller's weighed load before deductions (`truck_freight_added_kg`); the UI shows `truck_summary.freight_default_kg` and never adds weights itself.
 
-- e-Way Bill files: `src/lib/eway-bill.ts` only formats and validates the portal's bulk-upload shape; amounts come from the `truck_eway_lines` view and our GSTIN from single-row `business_profile`.
+- `src/lib/eway-bill.ts` only formats the e-Way Bill file; amounts come from `truck_eway_lines`.
