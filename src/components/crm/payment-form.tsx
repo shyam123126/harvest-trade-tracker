@@ -45,7 +45,7 @@ export function viaPartyDirection(type: PaymentType, party: string, otherParty: 
     : { from_party_id: otherParty, to_party_id: party, from_deal_id: otherDeal, to_deal_id: partyDeal };
 }
 
-export type PaymentPreset = { type?: PaymentType; partyId?: string; dealId?: string; truckId?: string; amount?: number };
+export type PaymentPreset = { type?: PaymentType; partyId?: string; dealId?: string; truckId?: string; amount?: number; split?: { dealId: string; amount: number }[] };
 
 export function PaymentDialog({ open, onOpenChange, preset, onSaved }: { open: boolean; onOpenChange: (o: boolean) => void; preset?: PaymentPreset; onSaved?: () => void }) {
   const qc = useQueryClient();
@@ -73,7 +73,8 @@ export function PaymentDialog({ open, onOpenChange, preset, onSaved }: { open: b
     if (!open) return;
     setType(preset?.type ?? "supplier_payment"); setParty(preset?.partyId ?? null);
     setAmount(preset?.amount ? String(preset.amount) : ""); setDate(today()); setMode("cash"); setUpi(""); setBankRef(""); setRemarks("");
-    setAlloc(preset?.dealId && preset.amount ? { [`${preset.dealId}|${preset.truckId ?? ""}`]: String(preset.amount) } : {});
+    setAlloc(preset?.split?.length ? Object.fromEntries(preset.split.map((x) => [`${x.dealId}|`, String(x.amount)]))
+      : preset?.dealId && preset.amount ? { [`${preset.dealId}|${preset.truckId ?? ""}`]: String(preset.amount) } : {});
     setOther(null); setOtherAlloc({}); setReviewing(false); setCreditOk(false); setFiles([]);
     setClientRef(crypto.randomUUID());
   }, [open, preset]);

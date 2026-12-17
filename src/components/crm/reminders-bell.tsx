@@ -13,11 +13,12 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { q, n, outstandingLabel, type PaymentAlert } from "@/lib/db";
 import { fmtDate, inr, today } from "@/lib/format";
-import { ALERT_LABEL, addDays, bellCount, groupReminders, reminderPreset } from "@/lib/reminders";
+import { ALERT_LABEL, addDays, bellCount, dealDue, groupReminders, reminderPreset, selectedDue } from "@/lib/reminders";
+import { Checkbox } from "@/components/ui/checkbox";
 import { PartySelect } from "./party-select";
 import { PaymentDialog, type PaymentPreset } from "./payment-form";
 
-type Reminder = { id: string; direction: string; party_id: string; deal_id: string | null; amount: number | null; due_date: string; note: string | null;
+type Reminder = { id: string; direction: string; party_id: string; deal_id: string | null; deal_ids?: string[] | null; amount: number | null; due_date: string; note: string | null;
   parties: { name: string } | null; deals: { deal_no: string | null } | null };
 
 /** "Put off until" menu shared by reminders and automatic alerts. */
@@ -75,9 +76,10 @@ export function RemindersBell() {
     void run(supabase.from("payment_alert_snoozes").upsert({ kind: a.kind, ref_id: a.ref_id, snooze_until: date }, { onConflict: "kind,ref_id" }), `Alert hidden until ${fmtDate(date)}`);
   };
 
+  const dealIds = (r: Reminder) => (r.deal_ids?.length ? r.deal_ids : r.deal_id ? [r.deal_id] : []);
+  const linkedDeals = (r: Reminder) => dealIds(r).flatMap((id) => (deals.data ?? []).filter((d) => d.id === id));
   function recordFor(r: Reminder) {
-    const deal = r.deal_id ? (deals.data ?? []).find((d) => d.id === r.deal_id) : undefined;
-    setPay({ preset: reminderPreset(r, deal), reminderId: r.id }); setOpen(false);
+    setPay({ preset: reminderPreset(r, linkedDeals(r)), reminderId: r.id }); setOpen(false);
   }
   function recordAlert(a: PaymentAlert) {
     if (!a.party_id) return;
@@ -88,7 +90,10 @@ export function RemindersBell() {
 
   const reminderItem = (r: Reminder) => {
     const collect = r.direction === "collect";
-    const head = <><span className="truncate font-medium">{r.parties?.name ?? "Party"}</span>{r.deals?.deal_no ? <span className="shrink-0 text-xs text-muted-foreground">· {r.deals.deal_no}</span> : null}</>;
+    const ids = dealIds(r);
+    const linked = linkedDeals(r);
+    const head = <><span className="truncate font-medium">{r.parties?.name ?? "Party"}</span>{ids.length > 1 ? <span className="shrink-0 text-xs text-muted-foreground">· {ids.length} deals</span>
+      : r.deals?.deal_no ? <span className="shrink-0 text-xs text-muted-foreground">· {r.deals.deal_no}</span> : null}</>;
     return (
       <li key={r.id} className="px-3 py-2">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
@@ -97,6 +102,13 @@ export function RemindersBell() {
               ? <Link to="/deals/$dealId" params={{ dealId: r.deal_id }} search={{ tab: collect ? "buyer" : "supplier" }} onClick={() => setOpen(false)} className="flex min-w-0 items-center gap-1 text-sm hover:underline">{head}</Link>
               : <Link to="/parties/$partyId" params={{ partyId: r.party_id }} onClick={() => setOpen(false)} className="flex min-w-0 items-center gap-1 text-sm hover:underline">{head}</Link>}
             <p className="text-xs text-muted-foreground">{collect ? "To collect" : "To pay"} · {fmtDate(r.due_date)}{r.note ? ` · ${r.note}` : ""}</p>
+            {ids.length > 1 && linked.length > 0 && <ul className="mt-1 grid gap-0.5">{linked.map((d) => {
+              const due = dealDue(d, r.party_id, r.direction);
+              return <li key={d.id} className="flex items-center justify-between gap-2 text-xs">
+                <Link to="/deals/$dealId" params={{ dealId: d.id ?? "" }} search={{ tab: due.label === "to receive" ? "buyer" : "supplier" }} onClick={() => setOpen(false)} className="truncate hover:underline">{d.deal_no}</Link>
+                <span className="shrink-0 tabular-nums text-muted-foreground">{due.amount > 0.005 ? `${inr(due.amount)} ${due.label}` : "Settled"}</span>
+              </li>;
+            })}</ul>}
           </div>
           {r.amount ? <span className={`shrink-0 text-sm font-semibold tabular-nums ${collect ? "text-success" : "text-loss"}`}>{inr(r.amount)}</span> : null}
         </div>
@@ -171,16 +183,22 @@ export function ReminderDialog({ open, onOpenChange, onSaved }: { open: boolean;
   const deals = useQuery(q.deals());
   const [direction, setDirection] = useState<"collect" | "pay">("collect");
   const [party, setParty] = useState<string | null>(null);
-  const [deal, setDeal] = useState("none");
+  const [picked, setPicked] = useState<string[]>([]);
+  const [typed, setTyped] = useState(false);
   const [amount, setAmount] = useState("");
   const [date, setDate] = useState(addDays(today(), 1));
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => { setDeal("none"); }, [party]);
+  useEffect(() => { setPicked([]); }, [party]);
 
   const p = (parties.data ?? []).find((x) => x.id === party);
   const balance = p ? outstandingLabel(n(p.balance)) : null;
   const partyDeals = (deals.data ?? []).filter((d) => party && (d.supplier_id === party || d.buyer_id === party) && d.status !== "draft" && d.status !== "cancelled");
+
+  const total = party ? selectedDue(partyDeals, picked, party, direction) : 0;
+  // Until the user types an amount, it follows what is due on the ticked deals.
+  useEffect(() => { if (!typed) setAmount(total > 0.005 ? String(Math.round(total * 100) / 100) : ""); }, [total, typed]);
+  const toggle = (id: string, on: boolean) => setPicked((x) => (on ? [...x.filter((y) => y !== id), id] : x.filter((y) => y !== id)));
 
   async function save() {
     if (!party) { toast.error("Choose a party"); return; }
@@ -188,7 +206,7 @@ export function ReminderDialog({ open, onOpenChange, onSaved }: { open: boolean;
     const amt = amount.trim() === "" ? null : Number(amount);
     if (amt !== null && !(amt > 0)) { toast.error("Enter an amount greater than zero, or leave it empty"); return; }
     setBusy(true);
-    const { error } = await supabase.from("payment_reminders").insert({ direction, party_id: party, deal_id: deal === "none" ? null : deal, amount: amt, due_date: date, note: note.trim() || null });
+    const { error } = await supabase.from("payment_reminders").insert({ direction, party_id: party, deal_id: picked[0] ?? null, deal_ids: picked, amount: amt, due_date: date, note: note.trim() || null });
     setBusy(false);
     if (error) { toast.error(error.message); return; }
     toast.success(`Reminder set for ${fmtDate(date)}`);
@@ -212,19 +230,31 @@ export function ReminderDialog({ open, onOpenChange, onSaved }: { open: boolean;
             <PartySelect id="rem-party" value={party} onChange={setParty} placeholder="Choose party" />
             {p && balance && <p className="text-xs text-muted-foreground">Overall balance: {balance.text === "Settled" ? "Settled" : `${inr(Math.abs(n(p.balance)))} ${balance.text.toLowerCase()}`}</p>}
           </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="rem-deal">Deal (optional)</Label>
-            <Select value={deal} onValueChange={setDeal} disabled={!party}>
-              <SelectTrigger id="rem-deal"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="none">Not linked to a deal</SelectItem>
-                {partyDeals.map((d) => <SelectItem key={d.id} value={d.id ?? ""}>{d.deal_no} · {fmtDate(d.deal_date)}</SelectItem>)}
-              </SelectContent>
-            </Select>
-          </div>
+          <fieldset className="grid gap-1.5">
+            <legend className="mb-1.5 text-sm font-medium leading-none">Deals (optional, tick one or more)</legend>
+            {!party ? <p className="text-xs text-muted-foreground">Choose a party to see its deals.</p>
+              : partyDeals.length === 0 ? <p className="text-xs text-muted-foreground">This party has no deals yet. The reminder will not be linked to a deal.</p>
+              : <ul className="max-h-44 divide-y overflow-y-auto rounded-md border">
+                {partyDeals.map((d) => {
+                  const id = d.id ?? "";
+                  const due = dealDue(d, party, direction);
+                  return (
+                    <li key={id}>
+                      <label className="grid cursor-pointer grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 px-2.5 py-2 text-sm hover:bg-muted/50">
+                        <Checkbox checked={picked.includes(id)} onCheckedChange={(v) => toggle(id, v === true)} aria-label={d.deal_no ?? "Deal"} />
+                        <span className="min-w-0"><span className="block truncate font-medium">{d.deal_no}</span><span className="block text-xs text-muted-foreground">{fmtDate(d.deal_date)}</span></span>
+                        <span className={`shrink-0 text-right text-xs tabular-nums ${due.amount <= 0.005 || !due.matches ? "text-muted-foreground" : due.label === "to receive" ? "text-success" : "text-loss"}`}>
+                          {due.amount > 0.005 ? <><span className="block text-sm font-semibold">{inr(due.amount)}</span>{due.label}</> : "Settled"}</span>
+                      </label>
+                    </li>
+                  );
+                })}
+              </ul>}
+            {party && partyDeals.length > 0 && <p className="text-xs text-muted-foreground">{picked.length === 0 ? "Not linked to a deal" : `${picked.length} ${picked.length === 1 ? "deal" : "deals"} ticked · ${inr(total)} ${direction === "collect" ? "to receive" : "to pay"}`}</p>}
+          </fieldset>
           <div className="grid grid-cols-2 gap-3">
             <div className="grid gap-1.5"><Label htmlFor="rem-amount">Promised amount (₹)</Label>
-              <Input id="rem-amount" type="number" min={0} step="0.01" placeholder="Optional" value={amount} onChange={(e) => setAmount(e.target.value)} /></div>
+              <Input id="rem-amount" type="number" min={0} step="0.01" placeholder="Optional" value={amount} onChange={(e) => { setTyped(true); setAmount(e.target.value); }} /></div>
             <div className="grid gap-1.5"><Label htmlFor="rem-date">Remind me on</Label>
               <Input id="rem-date" type="date" value={date} onChange={(e) => setDate(e.target.value)} /></div>
           </div>

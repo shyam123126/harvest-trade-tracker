@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { afterEach, expect, it, vi } from "vitest";
-import { addDays, bellCount, groupReminders, loadedStatus, reminderPreset } from "@/lib/reminders";
+import { addDays, bellCount, dealDue, groupReminders, loadedStatus, reminderPreset, selectedDue } from "@/lib/reminders";
 import { today } from "@/lib/format";
 
 const { data, updates } = vi.hoisted(() => ({ data: {} as Record<string, unknown[]>, updates: [] as unknown[][] }));
@@ -11,12 +11,14 @@ vi.mock("@/integrations/supabase/client", () => ({ supabase: { from: (table: str
   for (const k of ["select", "order", "maybeSingle"]) b[k] = () => b;
   b["eq"] = (...a: unknown[]) => { if (updates.length) updates[updates.length - 1]?.push(...a); return b; };
   b["update"] = (v: unknown) => { updates.push([table, v]); return b; };
+  b["insert"] = (v: unknown) => { data["__insert"]?.push(v); return b; };
   b["upsert"] = (v: unknown) => { data["__upsert"]?.push(v); return b; };
   b["then"] = (res: (v: unknown) => unknown) => res({ data: data[table] ?? [], error: null });
   return b;
 } } }));
 vi.mock("@tanstack/react-router", () => ({ Link: ({ children }: { children: ReactNode }) => <a href="#">{children}</a> }));
-import { RemindersBell } from "@/components/crm/reminders-bell";
+import { RemindersBell, ReminderDialog } from "@/components/crm/reminders-bell";
+vi.mock("@/components/crm/party-select", () => ({ PartySelect: ({ onChange }: { onChange: (v: string) => void }) => <button onClick={() => onChange("b")}>pick party</button> }));
 afterEach(() => { cleanup(); updates.length = 0; });
 
 it("moves dates across month ends", () => {
@@ -76,4 +78,29 @@ it("lists a deal still in transit without an amount and puts it off by the days 
   expect(screen.queryByRole("button", { name: "Record payment" })).not.toBeInTheDocument();
   fireEvent.click(await screen.findByRole("button", { name: "Remind again in 1 day" }));
   await waitFor(() => expect(upserts[0]).toEqual({ kind: "transit", ref_id: "d1", snooze_until: addDays(now, 1) }));
+});
+
+it("shows what is due on each deal, lets several be ticked and saves them all on the reminder", async () => {
+  const deals = [
+    { id: "d1", deal_no: "DL/0001", deal_date: "2026-12-01", status: "confirmed", supplier_id: "s", buyer_id: "b", supplier_balance: 900, buyer_balance: 500 },
+    { id: "d2", deal_no: "DL/0002", deal_date: "2026-12-05", status: "confirmed", supplier_id: "s", buyer_id: "b", supplier_balance: 0, buyer_balance: 300 },
+    { id: "d3", deal_no: "DL/0003", deal_date: "2026-12-06", status: "confirmed", supplier_id: "b", buyer_id: "x", supplier_balance: 700, buyer_balance: 0 },
+  ];
+  expect(dealDue(deals[0]!, "b", "collect")).toEqual({ amount: 500, label: "to receive", matches: true });
+  expect(dealDue(deals[2]!, "b", "collect")).toEqual({ amount: 700, label: "to pay", matches: false });
+  expect(selectedDue(deals, ["d1", "d2", "d3"], "b", "collect")).toBe(800);
+  expect(reminderPreset({ direction: "collect", party_id: "b", deal_id: "d1", amount: 650 }, [deals[0]!, deals[1]!]))
+    .toEqual({ type: "buyer_receipt", partyId: "b", amount: 650, split: [{ dealId: "d1", amount: 500 }, { dealId: "d2", amount: 150 }] });
+  expect(reminderPreset({ direction: "collect", party_id: "b", deal_id: "d1", amount: 900 }, [deals[0]!, deals[1]!])).toEqual({ type: "buyer_receipt", partyId: "b", amount: 900 });
+
+  data["deal_summary"] = deals; data["parties"] = [{ id: "b", name: "Varun Teja", balance: 800 }];
+  const inserts: unknown[] = []; data["__insert"] = inserts;
+  render(<QueryClientProvider client={new QueryClient()}><ReminderDialog open onOpenChange={() => {}} onSaved={() => {}} /></QueryClientProvider>);
+  fireEvent.click(screen.getByRole("button", { name: "pick party" }));
+  fireEvent.click(await screen.findByRole("checkbox", { name: "DL/0001" }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "DL/0002" }));
+  expect(screen.getByText(/2 deals ticked · ₹800\.00 to receive/)).toBeInTheDocument();
+  expect(screen.getByLabelText("Promised amount (₹)")).toHaveValue(800);
+  fireEvent.click(screen.getByRole("button", { name: "Save reminder" }));
+  await waitFor(() => expect(inserts[0]).toEqual(expect.objectContaining({ deal_id: "d1", deal_ids: ["d1", "d2"], amount: 800, direction: "collect", party_id: "b" })));
 });

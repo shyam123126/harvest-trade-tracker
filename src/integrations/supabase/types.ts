@@ -1550,6 +1550,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           deal_id: string | null
+          deal_ids: string[]
           direction: string
           done_at: string | null
           due_date: string
@@ -1565,6 +1566,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           deal_id?: string | null
+          deal_ids?: string[]
           direction: string
           done_at?: string | null
           due_date: string
@@ -1579,6 +1581,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           deal_id?: string | null
+          deal_ids?: string[]
           direction?: string
           done_at?: string | null
           due_date?: string
