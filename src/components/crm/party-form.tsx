@@ -16,6 +16,12 @@ const empty: Form = {
   opening_balance: 0, opening_balance_type: "dr", bank_details: "", notes: "", active: true,
 };
 
+/** Keeps only the party's own fields: a loaded party can carry linked records (such as its old categories) that must not be sent back when saving. */
+export function pickFields(party: Party): Form {
+  const src = party as unknown as Record<string, unknown>;
+  return Object.fromEntries(Object.keys(empty).map((k) => [k, src[k] ?? empty[k as keyof Form]])) as Form;
+}
+
 export function PartyFormDialog({ open, onOpenChange, party, onSaved }: {
   open: boolean; onOpenChange: (o: boolean) => void; party?: Party | null; onSaved?: (id: string) => void;
 }) {
@@ -23,8 +29,7 @@ export function PartyFormDialog({ open, onOpenChange, party, onSaved }: {
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!open) return;
-    if (party) { const { id: _i, created_at: _c, updated_at: _u, created_by: _b, is_sample: _s, ...rest } = party; setF(rest); }
-    else setF(empty);
+    setF(party ? pickFields(party) : empty);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, party]);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((p) => ({ ...p, [k]: v }));
