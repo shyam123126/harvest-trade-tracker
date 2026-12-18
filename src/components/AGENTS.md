@@ -1,0 +1,1 @@
+- Phones: `Table` rows with a header render as labelled cards (`.stack-table` in `styles.css`), so never build a separate mobile list; `BottomNav` in AppShell is the phone menu.
