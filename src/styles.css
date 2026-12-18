@@ -169,6 +169,32 @@
 
 .deal-print-tab[hidden], .deal-print-tab[data-state="inactive"] { display: none; }
 
+/* Phones: every list row becomes a card, with the column heading beside each value. */
+@media screen and (max-width: 639px) {
+  .stack-table:has(> thead), .stack-table:has(> thead) > tbody, .stack-table:has(> thead) > tfoot { display: block; }
+  .stack-table:has(> thead) > thead { display: none; }
+  .stack-table:has(> thead) > tbody > tr, .stack-table:has(> thead) > tfoot > tr {
+    display: block; margin-bottom: 0.5rem; padding: 0.375rem 0.75rem;
+    border: 1px solid var(--border); border-radius: 0.5rem; background: var(--card);
+  }
+  .stack-table:has(> thead) > tfoot { border-top: 0; background: transparent; }
+  .stack-table:has(> thead) > tfoot > tr { background: var(--muted); }
+  .stack-table:has(> thead) > tbody > tr > td, .stack-table:has(> thead) > tfoot > tr > td,
+  .stack-table:has(> thead) > tbody > tr > th, .stack-table:has(> thead) > tfoot > tr > th {
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 0.25rem 0.75rem;
+    width: auto; min-width: 0; max-width: none; height: auto; padding: 0.25rem 0;
+    text-align: right; white-space: normal; overflow-wrap: anywhere;
+  }
+  .stack-table:has(> thead) > tbody > tr > td::before, .stack-table:has(> thead) > tfoot > tr > td::before {
+    content: attr(data-label); margin-right: auto; max-width: 45%;
+    color: var(--muted-foreground); font-size: 0.75rem; font-weight: 400; text-align: left;
+  }
+  .stack-table:has(> thead) td[data-label=""]::before, .stack-table:has(> thead) td:not([data-label])::before { display: none; }
+  .stack-table:has(> thead) td[data-span] { justify-content: flex-start; text-align: left; }
+  .stack-table:has(> thead) > tbody > tr > td:empty, .stack-table:has(> thead) > tfoot > tr > td:empty { display: none; }
+  .stack-table:has(> thead) > tbody > tr > td:first-child { font-weight: 600; }
+}
+
 @media print {
   .no-print { display: none !important; }
   body { background: white; }

@@ -2,12 +2,48 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
+// On phones each row is shown as a card (see .stack-table in styles.css); the column
+// heading is copied onto every cell so the card can show it beside the value.
+function labelCells(table: HTMLTableElement) {
+  const heads: string[] = [];
+  const headRow = table.tHead?.rows[table.tHead.rows.length - 1];
+  for (const th of Array.from(headRow?.cells ?? [])) {
+    const text = (th.textContent ?? "").trim();
+    for (let i = 0; i < th.colSpan; i++) heads.push(text);
+  }
+  const sections = [...Array.from(table.tBodies), ...(table.tFoot ? [table.tFoot] : [])];
+  for (const section of sections) {
+    for (const row of Array.from(section.rows)) {
+      let col = 0;
+      for (const cell of Array.from(row.cells)) {
+        const wide = cell.colSpan > 1;
+        const label = wide ? "" : (heads[col] ?? "");
+        if (cell.getAttribute("data-label") !== label) cell.setAttribute("data-label", label);
+        if (wide) cell.setAttribute("data-span", "");
+        else cell.removeAttribute("data-span");
+        col += cell.colSpan;
+      }
+    }
+  }
+}
+
 const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
-  ({ className, ...props }, ref) => (
-    <div className="relative w-full overflow-auto">
-      <table ref={ref} className={cn("w-full caption-bottom text-sm", className)} {...props} />
-    </div>
-  ),
+  ({ className, ...props }, ref) => {
+    const wrap = React.useRef<HTMLDivElement>(null);
+    React.useEffect(() => {
+      const table = wrap.current?.querySelector("table");
+      if (!table) return;
+      labelCells(table);
+      const observer = new MutationObserver(() => labelCells(table));
+      observer.observe(table, { childList: true, subtree: true });
+      return () => observer.disconnect();
+    }, []);
+    return (
+      <div ref={wrap} className="relative w-full overflow-auto">
+        <table ref={ref} className={cn("stack-table w-full caption-bottom text-sm", className)} {...props} />
+      </div>
+    );
+  },
 );
 Table.displayName = "Table";
 

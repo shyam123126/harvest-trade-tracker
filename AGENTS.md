@@ -64,3 +64,5 @@ use the editor.
 - Freight by rate uses `freight_qty_kg` when typed, else the seller's weighed load before deductions (`truck_freight_added_kg`); the UI shows `truck_summary.freight_default_kg` and never adds weights itself.
 
 - `src/lib/eway-bill.ts` only formats the e-Way Bill file; amounts come from `truck_eway_lines`.
+
+- Phones: `Table` rows with a header render as labelled cards (`.stack-table` in `styles.css`), so never build a separate mobile list; `BottomNav` in AppShell is the phone menu.

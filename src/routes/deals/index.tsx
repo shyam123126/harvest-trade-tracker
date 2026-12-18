@@ -64,9 +64,9 @@ function Deals() {
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-1 gap-3 rounded-lg border bg-card p-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Input className="h-9 w-full" placeholder="Search deal, party, location" value={s.q ?? ""} onChange={(e) => setS({ q: e.target.value || undefined })} />
-        <div className="sm:col-span-2 lg:col-span-3"><PeriodFilter {...p} onChange={setP} /></div>
+      <div className="grid grid-cols-2 gap-2 rounded-lg border bg-card p-3 sm:gap-3 lg:grid-cols-4 [&>*]:min-w-0">
+        <Input className="col-span-2 h-9 w-full lg:col-span-1" placeholder="Search deal, party, location" value={s.q ?? ""} onChange={(e) => setS({ q: e.target.value || undefined })} />
+        <div className="col-span-2 lg:col-span-3"><PeriodFilter {...p} onChange={setP} /></div>
         <Select value={s.commodity ?? "all"} onValueChange={(v) => setS({ commodity: v === "all" ? undefined : v })}>
           <SelectTrigger className="h-9 w-full" aria-label="Commodity filter"><SelectValue /></SelectTrigger>
           <SelectContent><SelectItem value="all">All commodities</SelectItem>{(commodities.data ?? []).map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}</SelectContent>

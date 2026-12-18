@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { ArrowLeftRight, BookOpen, FileBarChart, Handshake, LayoutDashboard, LogOut, Settings, Users, Wallet, Wheat, Plus } from "lucide-react";
+import { ArrowLeftRight, BookOpen, FileBarChart, Handshake, LayoutDashboard, LogOut, Menu, Settings, Users, Wallet, Wheat, Plus } from "lucide-react";
 import {
   Sidebar, SidebarContent, SidebarFooter, SidebarGroup, SidebarGroupContent, SidebarHeader, SidebarMenu,
   SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger, useSidebar,
@@ -24,7 +24,7 @@ const items = [
 ] as const;
 
 function AppSidebar() {
-  const { state } = useSidebar();
+  const { state, setOpenMobile } = useSidebar();
   const collapsed = state === "collapsed";
   const path = useRouterState({ select: (r) => r.location.pathname });
   const isActive = (u: string) => (u === "/" ? path === "/" : path.startsWith(u));
@@ -44,7 +44,7 @@ function AppSidebar() {
               {items.map((it) => (
                 <SidebarMenuItem key={it.url}>
                   <SidebarMenuButton asChild isActive={isActive(it.url)} tooltip={it.title}>
-                    <Link to={it.url}><it.icon className="h-4 w-4" /><span>{it.title}</span></Link>
+                    <Link to={it.url} onClick={() => setOpenMobile(false)}><it.icon className="h-4 w-4" /><span>{it.title}</span></Link>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
@@ -66,6 +66,29 @@ function AppSidebar() {
   );
 }
 
+const quick = ["/", "/deals", "/payments", "/ledgers"];
+
+/** Phone-only bar at the bottom: the four most used screens, and More for the full menu. */
+function BottomNav() {
+  const { setOpenMobile } = useSidebar();
+  const path = useRouterState({ select: (r) => r.location.pathname });
+  const isActive = (u: string) => (u === "/" ? path === "/" : path.startsWith(u));
+  const tab = "flex min-w-0 flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-medium";
+  return (
+    <nav aria-label="Main menu" className="no-print fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t bg-card pb-[env(safe-area-inset-bottom)] md:hidden">
+      {items.filter((it) => quick.includes(it.url)).map((it) => (
+        <Link key={it.url} to={it.url} aria-current={isActive(it.url) ? "page" : undefined}
+          className={`${tab} ${isActive(it.url) ? "text-primary" : "text-muted-foreground"}`}>
+          <it.icon className="h-5 w-5 shrink-0" /><span className="truncate">{it.title}</span>
+        </Link>
+      ))}
+      <button type="button" onClick={() => setOpenMobile(true)} className={`${tab} text-muted-foreground`}>
+        <Menu className="h-5 w-5 shrink-0" /><span>More</span>
+      </button>
+    </nav>
+  );
+}
+
 export function AppShell({ title, actions, children }: { title: string; actions?: ReactNode; children: ReactNode }) {
   const { session, loading } = useAuth();
   const [paymentOpen, setPaymentOpen] = useState(false);
@@ -77,7 +100,7 @@ export function AppShell({ title, actions, children }: { title: string; actions?
         <AppSidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <header className="no-print sticky top-0 z-10 flex h-14 items-center gap-3 border-b bg-card px-3 sm:px-5">
-            <SidebarTrigger />
+            <SidebarTrigger className="hidden md:inline-flex" />
             <h1 className="min-w-0 flex-1 truncate text-base font-semibold">{title}</h1>
             <div className="flex shrink-0 items-center gap-2">
               {actions}
@@ -86,9 +109,10 @@ export function AppShell({ title, actions, children }: { title: string; actions?
               <Button asChild size="sm"><Link to="/deals/new"><Plus className="h-4 w-4" /><span className="hidden sm:inline">New Deal</span></Link></Button>
             </div>
           </header>
-          <main className="print-area flex-1 p-3 sm:p-5">{children}</main>
+          <main className="print-area flex-1 p-3 pb-20 sm:p-5 sm:pb-20 md:pb-5">{children}</main>
         </div>
       </div>
+      <BottomNav />
       {paymentOpen && <PaymentDialog open={paymentOpen} onOpenChange={setPaymentOpen} />}
     </SidebarProvider>
   );
