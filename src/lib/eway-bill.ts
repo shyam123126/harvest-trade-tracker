@@ -37,6 +37,14 @@ export function stateCode(gstin: string | null | undefined, state: string | null
   if (GSTIN.test(g)) { const c = Number(g.slice(0, 2)); if (c >= 1 && c <= 38) return c; }
   return STATES[(state ?? "").trim().toLowerCase().replace(/&/g, "and").replace(/\s+/g, " ")] ?? null;
 }
+/** Bill totals: taxable value, each half of the within-state tax (CGST = SGST) and IGST. Shared with the tax invoice so both always agree. */
+export function ewayTotals(lines: EwayLine[]): { taxable: number; half: number; igst: number; total: number } {
+  const intra = (l: EwayLine) => l.gst_type === "intra";
+  const taxable = r2(lines.reduce((s, l) => s + Number(l.taxable_amount ?? 0), 0));
+  const half = r2(lines.filter(intra).reduce((s, l) => s + Number(l.tax_amount ?? 0), 0) / 2);
+  const igst = r2(lines.filter((l) => !intra(l)).reduce((s, l) => s + Number(l.tax_amount ?? 0), 0));
+  return { taxable, half, igst, total: r2(taxable + half * 2 + igst) };
+}
 const ddmmyyyy = (iso: string) => { const [y, m, d] = iso.split("-"); return `${d}/${m}/${y}`; };
 const pin = (v: string | null | undefined) => (/^[1-9][0-9]{5}$/.test((v ?? "").trim()) ? Number((v ?? "").trim()) : null);
 
@@ -77,10 +85,7 @@ export function buildEwayBill(i: EwayInput): { problems: string[]; file: Record<
   if (p.length > 0 || !i.supplier || !i.buyer) return { problems: p, file: null };
 
   const intra = (l: EwayLine) => l.gst_type === "intra";
-  const total = r2(i.lines.reduce((s, l) => s + Number(l.taxable_amount), 0));
-  const intraTax = i.lines.filter(intra).reduce((s, l) => s + Number(l.tax_amount ?? 0), 0);
-  const igst = r2(i.lines.filter((l) => !intra(l)).reduce((s, l) => s + Number(l.tax_amount ?? 0), 0));
-  const half = r2(intraTax / 2);
+  const { taxable: total, half, igst } = ewayTotals(i.lines);
   const hsnNo = (l: EwayLine) => Number((l.hsn_code ?? "").trim());
   const bill = {
     userGstin: ourGstin, supplyType: "O", subSupplyType: 1, subSupplyDesc: "", docType: "INV", docNo, docDate: ddmmyyyy(i.docDate),

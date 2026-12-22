@@ -199,6 +199,8 @@
   .no-print { display: none !important; }
   body { background: white; }
   .print-area { padding: 0 !important; }
+  .invoice-scroll { overflow: visible !important; }
+  .invoice-sheet { min-width: 0 !important; border: 0 !important; padding: 0 !important; }
   .deal-print-tab[hidden], .deal-print-tab[data-state="inactive"] { display: block !important; }
   .deal-print-tab { margin-top: 1rem; break-inside: auto; }
   .deal-print-tab section, .deal-print-tab tr { break-inside: avoid; }

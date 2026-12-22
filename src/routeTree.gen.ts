@@ -18,6 +18,7 @@ import { Route as TallyRouteImport } from './routes/tally'
 import { Route as DealsIndexRouteImport } from './routes/deals/index'
 import { Route as DealsDealIdRouteImport } from './routes/deals/$dealId'
 import { Route as DealsNewRouteImport } from './routes/deals/new'
+import { Route as InvoicesTruckIdRouteImport } from './routes/invoices/$truckId'
 import { Route as PartiesIndexRouteImport } from './routes/parties/index'
 import { Route as PartiesPartyIdRouteImport } from './routes/parties/$partyId'
 
@@ -66,6 +67,11 @@ const DealsNewRoute = DealsNewRouteImport.update({
   path: '/deals/new',
   getParentRoute: () => rootRouteImport,
 } as any)
+const InvoicesTruckIdRoute = InvoicesTruckIdRouteImport.update({
+  id: '/invoices/$truckId',
+  path: '/invoices/$truckId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PartiesIndexRoute = PartiesIndexRouteImport.update({
   id: '/parties/',
   path: '/parties/',
@@ -86,6 +92,7 @@ export interface FileRoutesByFullPath {
   '/tally': typeof TallyRoute
   '/deals/$dealId': typeof DealsDealIdRoute
   '/deals/new': typeof DealsNewRoute
+  '/invoices/$truckId': typeof InvoicesTruckIdRoute
   '/parties/$partyId': typeof PartiesPartyIdRoute
   '/deals/': typeof DealsIndexRoute
   '/parties/': typeof PartiesIndexRoute
@@ -99,6 +106,7 @@ export interface FileRoutesByTo {
   '/tally': typeof TallyRoute
   '/deals/$dealId': typeof DealsDealIdRoute
   '/deals/new': typeof DealsNewRoute
+  '/invoices/$truckId': typeof InvoicesTruckIdRoute
   '/parties/$partyId': typeof PartiesPartyIdRoute
   '/deals': typeof DealsIndexRoute
   '/parties': typeof PartiesIndexRoute
@@ -113,6 +121,7 @@ export interface FileRoutesById {
   '/tally': typeof TallyRoute
   '/deals/$dealId': typeof DealsDealIdRoute
   '/deals/new': typeof DealsNewRoute
+  '/invoices/$truckId': typeof InvoicesTruckIdRoute
   '/parties/$partyId': typeof PartiesPartyIdRoute
   '/deals/': typeof DealsIndexRoute
   '/parties/': typeof PartiesIndexRoute
@@ -128,6 +137,7 @@ export interface FileRouteTypes {
     | '/tally'
     | '/deals/$dealId'
     | '/deals/new'
+    | '/invoices/$truckId'
     | '/parties/$partyId'
     | '/deals/'
     | '/parties/'
@@ -141,6 +151,7 @@ export interface FileRouteTypes {
     | '/tally'
     | '/deals/$dealId'
     | '/deals/new'
+    | '/invoices/$truckId'
     | '/parties/$partyId'
     | '/deals'
     | '/parties'
@@ -154,6 +165,7 @@ export interface FileRouteTypes {
     | '/tally'
     | '/deals/$dealId'
     | '/deals/new'
+    | '/invoices/$truckId'
     | '/parties/$partyId'
     | '/deals/'
     | '/parties/'
@@ -168,6 +180,7 @@ export interface RootRouteChildren {
   TallyRoute: typeof TallyRoute
   DealsDealIdRoute: typeof DealsDealIdRoute
   DealsNewRoute: typeof DealsNewRoute
+  InvoicesTruckIdRoute: typeof InvoicesTruckIdRoute
   PartiesPartyIdRoute: typeof PartiesPartyIdRoute
   DealsIndexRoute: typeof DealsIndexRoute
   PartiesIndexRoute: typeof PartiesIndexRoute
@@ -238,6 +251,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DealsNewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/invoices/$truckId': {
+      id: '/invoices/$truckId'
+      path: '/invoices/$truckId'
+      fullPath: '/invoices/$truckId'
+      preLoaderRoute: typeof InvoicesTruckIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/parties/': {
       id: '/parties/'
       path: '/parties'
@@ -264,6 +284,7 @@ const rootRouteChildren: RootRouteChildren = {
   TallyRoute: TallyRoute,
   DealsDealIdRoute: DealsDealIdRoute,
   DealsNewRoute: DealsNewRoute,
+  InvoicesTruckIdRoute: InvoicesTruckIdRoute,
   PartiesPartyIdRoute: PartiesPartyIdRoute,
   DealsIndexRoute: DealsIndexRoute,
   PartiesIndexRoute: PartiesIndexRoute,

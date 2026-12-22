@@ -43,7 +43,7 @@ export function BusinessProfileSettings() {
 
   return (
     <Section title="Our business details" className="lg:col-span-2">
-      <p className="mb-3 text-sm text-muted-foreground">Used on e-Way Bill files as the business that raises the invoice. The GSTIN and business name are required for the file.</p>
+      <p className="mb-3 text-sm text-muted-foreground">Printed on tax invoices and used on e-Way Bill files as the business that raises the invoice. The GSTIN and business name are required for both.</p>
       <div className="grid gap-3 sm:grid-cols-3">
         {FIELDS.map(({ key, label }) => (
           <div key={key} className="space-y-1">
