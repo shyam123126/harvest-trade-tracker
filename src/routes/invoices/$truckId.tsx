@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, Printer } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,6 +22,7 @@ export const Route = createFileRoute("/invoices/$truckId")({
 });
 
 const join = (parts: (string | null | undefined)[], sep = ", ") => parts.map((x) => (x ?? "").trim()).filter(Boolean).join(sep);
+const SHEET_WIDTH = 780;
 const code = (c: number | null) => (c == null ? "" : String(c).padStart(2, "0"));
 
 function InvoiceBody() {
@@ -32,6 +33,19 @@ function InvoiceBody() {
   const [docDate, setDocDate] = useState("");
   const [busy, setBusy] = useState(false);
   const d = info.data;
+  // The sheet keeps its paper proportions; on a narrow screen it is shrunk to fit instead of being cut off.
+  const frame = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(1);
+  const ready = Boolean(d);
+  useEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    const fit = () => setZoom(Math.min(1, el.clientWidth / SHEET_WIDTH));
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ready]);
   useEffect(() => {
     if (!d) return;
     setDocNo(d.truck.eway_doc_no ?? d.deal.s_invoice_no ?? "");
@@ -82,8 +96,8 @@ function InvoiceBody() {
         <Link to="/deals/$dealId" params={{ dealId: d.truck.deal_id }} search={{ tab: "transport" }} className="inline-flex items-center gap-1 text-sm text-primary"><ArrowLeft className="h-4 w-4" />Back to deal {d.deal.deal_no}</Link>
       </div>
 
-      <div className="invoice-scroll overflow-x-auto">
-        <article aria-label="Tax invoice" className="invoice-sheet min-w-[680px] border border-foreground/40 bg-card p-5 text-sm text-foreground">
+      <div ref={frame} className="invoice-scroll overflow-hidden">
+        <article aria-label="Tax invoice" style={{ zoom, minWidth: SHEET_WIDTH }} className="invoice-sheet border border-foreground/40 bg-card p-5 text-sm text-foreground">
           <h2 className="text-center text-base font-bold tracking-wide">TAX INVOICE</h2>
           <div className="mt-3 grid grid-cols-2 gap-4 border-y border-foreground/40 py-3">
             <div>

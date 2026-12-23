@@ -195,12 +195,15 @@
   .stack-table:has(> thead) > tbody > tr > td:first-child { font-weight: 600; }
 }
 
+@page { margin: 14mm 12mm; }
 @media print {
   .no-print { display: none !important; }
   body { background: white; }
   .print-area { padding: 0 !important; }
   .invoice-scroll { overflow: visible !important; }
-  .invoice-sheet { min-width: 0 !important; border: 0 !important; padding: 0 !important; }
+  .invoice-sheet { min-width: 0 !important; border: 0 !important; padding: 0 !important; zoom: 1 !important; }
+  /* The side menu keeps an empty column beside the page unless its wrapper is hidden too. */
+  .peer[data-side] { display: none !important; }
   .deal-print-tab[hidden], .deal-print-tab[data-state="inactive"] { display: block !important; }
   .deal-print-tab { margin-top: 1rem; break-inside: auto; }
   .deal-print-tab section, .deal-print-tab tr { break-inside: avoid; }
