@@ -182,8 +182,13 @@ export type Database = {
         Row: {
           address: string | null
           address2: string | null
+          bank_account_no: string | null
+          bank_branch: string | null
+          bank_ifsc: string | null
+          bank_name: string | null
           gstin: string | null
           id: boolean
+          phone: string | null
           pincode: string | null
           place: string | null
           trade_name: string | null
@@ -193,8 +198,13 @@ export type Database = {
         Insert: {
           address?: string | null
           address2?: string | null
+          bank_account_no?: string | null
+          bank_branch?: string | null
+          bank_ifsc?: string | null
+          bank_name?: string | null
           gstin?: string | null
           id?: boolean
+          phone?: string | null
           pincode?: string | null
           place?: string | null
           trade_name?: string | null
@@ -203,8 +213,13 @@ export type Database = {
         Update: {
           address?: string | null
           address2?: string | null
+          bank_account_no?: string | null
+          bank_branch?: string | null
+          bank_ifsc?: string | null
+          bank_name?: string | null
           gstin?: string | null
           id?: boolean
+          phone?: string | null
           pincode?: string | null
           place?: string | null
           trade_name?: string | null

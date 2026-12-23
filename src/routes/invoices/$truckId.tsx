@@ -58,6 +58,7 @@ function InvoiceBody() {
   const f = invoiceFigures(d.lines);
   const problems = invoiceProblems({ us: d.us, buyerName: d.buyer?.name ?? null, docNo, docDate, lines: d.lines });
   const ourState = stateCode(d.us?.gstin, null), buyerState = stateCode(d.buyer?.gstin, d.buyer?.state);
+  const bank = Boolean(d.us?.bank_name || d.us?.bank_account_no || d.us?.bank_ifsc);
   const intra = d.lines.some((l) => l.gst_type === "intra");
 
   async function save(quiet = false) {
@@ -105,6 +106,7 @@ function InvoiceBody() {
               <p>{join([d.us?.address, d.us?.address2])}</p>
               <p>{join([d.us?.place, d.us?.pincode], " – ")}</p>
               <p><span className="font-semibold">GSTIN:</span> {cleanGstin(d.us?.gstin) || "—"}{ourState ? ` · State code ${code(ourState)}` : ""}</p>
+              {d.us?.phone && <p><span className="font-semibold">Phone:</span> {d.us.phone}</p>}
             </div>
             <dl className="grid grid-cols-[auto_minmax(0,1fr)] content-start gap-x-3 gap-y-0.5">
               <dt className="font-semibold">Invoice no.</dt><dd>{docNo.trim() || "—"}</dd>
@@ -167,7 +169,17 @@ function InvoiceBody() {
           </div>
 
           <div className="mt-6 grid grid-cols-2 gap-4 border-t border-foreground/40 pt-3">
-            <p className="text-xs text-muted-foreground">Certified that the particulars given above are true and correct.</p>
+            <div className="space-y-2">
+              {bank && (
+                <dl aria-label="Bank details" className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5">
+                  <dt className="col-span-2 text-xs font-semibold uppercase text-muted-foreground">Bank details</dt>
+                  {d.us?.bank_name && <><dt className="font-semibold">Bank</dt><dd>{join([d.us.bank_name, d.us.bank_branch])}</dd></>}
+                  {d.us?.bank_account_no && <><dt className="font-semibold">Account no.</dt><dd>{d.us.bank_account_no}</dd></>}
+                  {d.us?.bank_ifsc && <><dt className="font-semibold">IFSC</dt><dd>{d.us.bank_ifsc}</dd></>}
+                </dl>
+              )}
+              <p className="text-xs text-muted-foreground">Certified that the particulars given above are true and correct.</p>
+            </div>
             <div className="text-right">
               <p className="font-semibold">For {d.us?.trade_name || "—"}</p>
               <p className="mt-12 text-xs">Authorised signatory</p>
