@@ -1,0 +1,2 @@
+- `src/lib/settlement-allocations.ts` validates client allocation amounts and provides party-specific deal/truck choices; database posting remains authoritative for membership and truck unpaid-freight limits.
+- `src/lib/eway-bill.ts` only formats the e-Way Bill file; amounts come from `truck_eway_lines`.

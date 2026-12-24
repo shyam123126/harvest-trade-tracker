@@ -38,7 +38,6 @@ use the editor.
 - `psql` in the sandbox cannot execute the posting functions; rollback-only checks in `db/tests` that call them must run through a signed-in session or the SQL data tool.
 - Commodity parameters (`commodity_parameters`) and expense categories are removed by deleting when unused and by setting `active = false` when records reference them, so past deals and expenses keep their values.
 - Multi-deal other-party payments use `create_settlement_batch` with allocations for both sides; it pairs them atomically through `create_settlement` to prevent partial posting. Truck settlements identify the transporter and truck, and database views include net posted settlements in freight/deal dues; cancellation excludes them and reverses their ledger entries.
-- `src/lib/settlement-allocations.ts` validates client allocation amounts and provides party-specific deal/truck choices; database posting remains authoritative for membership and truck unpaid-freight limits.
 - Split-payment segments appear individually in Direct settlements; "Cancel allocation" reverses only that segment, explicitly preserving the others so existing per-settlement cancellation semantics stay clear.
 - Payment allocation lists share `DealSummaryToggle` for compact inline deal context; purchase/sale totals are read from `deal_summary` and opening details never changes allocation amounts.
 - Commodity `quantity_unit` is a default snapshotted on each deal; existing deals keep their unit so Settings changes cannot reinterpret posted amounts. Only kg/quintal/mt use canonical kilogram fields and conversion; all other units use `supplier_quantity`/`buyer_quantity` and per-unit prices, with database views and posting sharing `deal_trade_amount`.
@@ -63,6 +62,5 @@ use the editor.
 
 - Freight by rate uses `freight_qty_kg` when typed, else the seller's weighed load before deductions (`truck_freight_added_kg`); the UI shows `truck_summary.freight_default_kg` and never adds weights itself.
 
-- `src/lib/eway-bill.ts` only formats the e-Way Bill file; amounts come from `truck_eway_lines`.
 
 - Daybook per-account opening/in/out/closing come from the `daybook_accounts(_day)` database function (same-day cancelled entries netted out); the page only adds the total line, so it cannot drift from the ledger.
