@@ -36,6 +36,13 @@
       "when": 1798018041586,
       "tag": "0004_business_contact_bank",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798087562103,
+      "tag": "0005_daybook_accounts",
+      "breakpoints": true
     }
   ]
 }

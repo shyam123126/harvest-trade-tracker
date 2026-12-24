@@ -49,3 +49,7 @@
 - [ ] Click through the reminder bell and the automatic In transit status in the signed-in app — waits for the first account to be created
 - [x] e-Way Bill file per truck (Transportation tab) with our business details in Settings and PIN code on parties (database trial + 84 tests pass)
 - [ ] Upload a real e-Way Bill file on the government portal to confirm it is accepted — waits on the owner (needs their portal login)
+- [x] Daily Daybook page (cash/bank opening-in-out-closing, money received/paid, direct payments, trucks loaded/delivered, print) — checked with example figures; real-day check waits on real entries
+- [ ] Deals search by vehicle, LR and invoice number
+- [ ] Transfers between our own cash and bank accounts (contra)
+- [ ] Ready-to-send WhatsApp messages (statement, invoice, receipt, dispatch)

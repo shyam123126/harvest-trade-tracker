@@ -144,6 +144,22 @@ export const q = {
     const find = (id: string | null) => parties.find((x) => x.id === id) ?? null;
     return { truck, deal, lines, us, supplier: find(deal.supplier_id), buyer: find(deal.buyer_id), transporter: find(truck.transporter_id) };
   } }),
+  /** Everything that happened on one day: cash/bank movement, payments, direct payments and trucks. */
+  daybook: (day: string) => queryOptions({ queryKey: ["daybook", day], queryFn: async () => {
+    const [accounts, payments, settlements, loaded, delivered] = await Promise.all([
+      supabase.rpc("daybook_accounts", { _day: day }),
+      supabase.from("payment_summary").select("*").eq("payment_date", day).order("created_at").order("id"),
+      supabase.from("settlement_summary").select("*").eq("settlement_date", day).order("created_at").order("id"),
+      supabase.from("truck_summary").select("*").eq("loading_date", day).neq("status", "cancelled").order("created_at").order("id"),
+      supabase.from("truck_summary").select("*").eq("delivery_date", day).neq("status", "cancelled").order("created_at").order("id"),
+    ]);
+    const trucks = [...must(loaded), ...must(delivered)];
+    const dealIds = [...new Set(trucks.map((t) => t.deal_id).filter((x): x is string => !!x))];
+    const truckIds = [...new Set(trucks.map((t) => t.id).filter((x): x is string => !!x))];
+    const deals = dealIds.length ? must(await supabase.from("deal_summary").select("id, deal_no, supplier_name, buyer_name, commodity_name, quantity_unit").in("id", dealIds)) : [];
+    const items = truckIds.length ? must(await supabase.from("truck_item_details").select("*").in("truck_id", truckIds)) : [];
+    return { accounts: must(accounts), payments: must(payments), settlements: must(settlements), loaded: must(loaded), delivered: must(delivered), deals, items };
+  } }),
   reminderSettings: () => queryOptions({ queryKey: ["reminder-settings"], queryFn: async () =>
     maybe(await supabase.from("reminder_settings").select("*").maybeSingle()) }),
   tallyRuns: () => queryOptions({ queryKey: ["tally-runs"], queryFn: async () =>

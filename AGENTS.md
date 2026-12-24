@@ -64,3 +64,5 @@ use the editor.
 - Freight by rate uses `freight_qty_kg` when typed, else the seller's weighed load before deductions (`truck_freight_added_kg`); the UI shows `truck_summary.freight_default_kg` and never adds weights itself.
 
 - `src/lib/eway-bill.ts` only formats the e-Way Bill file; amounts come from `truck_eway_lines`.
+
+- Daybook per-account opening/in/out/closing come from the `daybook_accounts(_day)` database function (same-day cancelled entries netted out); the page only adds the total line, so it cannot drift from the ledger.

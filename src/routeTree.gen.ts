@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DaybookRouteImport } from './routes/daybook'
 import { Route as LedgersRouteImport } from './routes/ledgers'
 import { Route as PaymentsRouteImport } from './routes/payments'
 import { Route as ReportsRouteImport } from './routes/reports'
@@ -25,6 +26,11 @@ import { Route as PartiesPartyIdRouteImport } from './routes/parties/$partyId'
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DaybookRoute = DaybookRouteImport.update({
+  id: '/daybook',
+  path: '/daybook',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LedgersRoute = LedgersRouteImport.update({
@@ -85,6 +91,7 @@ const PartiesPartyIdRoute = PartiesPartyIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/daybook': typeof DaybookRoute
   '/ledgers': typeof LedgersRoute
   '/payments': typeof PaymentsRoute
   '/reports': typeof ReportsRoute
@@ -99,6 +106,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/daybook': typeof DaybookRoute
   '/ledgers': typeof LedgersRoute
   '/payments': typeof PaymentsRoute
   '/reports': typeof ReportsRoute
@@ -114,6 +122,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/daybook': typeof DaybookRoute
   '/ledgers': typeof LedgersRoute
   '/payments': typeof PaymentsRoute
   '/reports': typeof ReportsRoute
@@ -130,6 +139,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/daybook'
     | '/ledgers'
     | '/payments'
     | '/reports'
@@ -144,6 +154,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/daybook'
     | '/ledgers'
     | '/payments'
     | '/reports'
@@ -158,6 +169,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/daybook'
     | '/ledgers'
     | '/payments'
     | '/reports'
@@ -173,6 +185,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DaybookRoute: typeof DaybookRoute
   LedgersRoute: typeof LedgersRoute
   PaymentsRoute: typeof PaymentsRoute
   ReportsRoute: typeof ReportsRoute
@@ -193,6 +206,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/daybook': {
+      id: '/daybook'
+      path: '/daybook'
+      fullPath: '/daybook'
+      preLoaderRoute: typeof DaybookRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/ledgers': {
@@ -277,6 +297,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DaybookRoute: DaybookRoute,
   LedgersRoute: LedgersRoute,
   PaymentsRoute: PaymentsRoute,
   ReportsRoute: ReportsRoute,

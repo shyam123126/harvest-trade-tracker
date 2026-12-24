@@ -3117,6 +3117,19 @@ export type Database = {
         Args: { _from_allocations: Json; _s: Json; _to_allocations: Json }
         Returns: string[]
       }
+      daybook_accounts: {
+        Args: { _day: string }
+        Returns: {
+          account_id: string
+          active: boolean
+          closing: number
+          kind: Database["public"]["Enums"]["account_kind"]
+          money_in: number
+          money_out: number
+          name: string
+          opening: number
+        }[]
+      }
       deal_commodity_names: { Args: { _deal: string }; Returns: string }
       deal_extra_note: {
         Args: { _deal: string; _side: string }
