@@ -1,5 +1,16 @@
 /** Figures and wording for the printable tax invoice of one truck. Amounts come from `truck_eway_lines`, totals from `ewayTotals`. */
 import { cleanGstin, ewayTotals, type EwayLine } from "./eway-bill";
+import { fmtDate, inr } from "./format";
+
+/** Share only a message, never a private CRM link or an automatic attachment. */
+export function invoiceWhatsappUrl(i: { mobile: string | null; business: string | null; buyer: string | null; docNo: string; docDate: string; vehicle: string; total: number }): string {
+  const digits = (i.mobile ?? "").replace(/\D/g, "").replace(/^00/, "");
+  const local = digits.length === 11 && digits.startsWith("0") ? digits.slice(1) : digits;
+  const phone = /^[6-9]\d{9}$/.test(local) ? `91${local}` : /^91[6-9]\d{9}$/.test(local) ? local : "";
+  const message = ["Tax invoice", i.business?.trim(), i.buyer ? `Buyer: ${i.buyer}` : "", `Invoice no.: ${i.docNo.trim()}`,
+    `Date: ${fmtDate(i.docDate)}`, `Vehicle: ${i.vehicle}`, `Invoice total: ${inr(i.total)}`].filter(Boolean).join("\n");
+  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+}
 
 const r2 = (v: number) => Math.round(v * 100) / 100;
 

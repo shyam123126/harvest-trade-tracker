@@ -52,4 +52,5 @@
 - [x] Daily Daybook page (cash/bank opening-in-out-closing, money received/paid, direct payments, trucks loaded/delivered, print) — checked with example figures; real-day check waits on real entries
 - [ ] Deals search by vehicle, LR and invoice number
 - [ ] Transfers between our own cash and bank accounts (contra)
-- [ ] Ready-to-send WhatsApp messages (statement, invoice, receipt, dispatch)
+- [x] Tax Invoice WhatsApp button with buyer mobile and contact-choice fallback; message only, no PDF attachment
+- [ ] Ready-to-send WhatsApp messages for statement, receipt and dispatch — held outside the current invoice-only request

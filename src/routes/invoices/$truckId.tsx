@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Printer } from "lucide-react";
+import { ArrowLeft, Printer, MessageCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AppShell } from "@/components/crm/app-shell";
 import { Empty } from "@/components/crm/ui-bits";
@@ -14,7 +14,7 @@ import { cleanGstin, stateCode } from "@/lib/eway-bill";
 import { fmtDate, inr, num, today } from "@/lib/format";
 import { pageHead } from "@/lib/head";
 import { unitInfo } from "@/lib/measurement-units";
-import { invoiceFigures, invoiceProblems, rupeesInWords } from "@/lib/tax-invoice";
+import { invoiceFigures, invoiceProblems, invoiceWhatsappUrl, rupeesInWords } from "@/lib/tax-invoice";
 
 export const Route = createFileRoute("/invoices/$truckId")({
   head: () => pageHead("Tax invoice", "Printable GST tax invoice for one truck."),
@@ -85,9 +85,11 @@ function InvoiceBody() {
           <div className="col-span-2 flex flex-wrap items-end gap-2 sm:col-span-1">
             <Button variant="outline" disabled={busy} onClick={() => void save()}>Save</Button>
             <Button disabled={problems.length > 0} onClick={print}><Printer className="h-4 w-4" />Print / Save as PDF</Button>
+            <Button variant="outline" disabled={problems.length > 0} onClick={() => window.open(invoiceWhatsappUrl({ mobile: d.buyer?.mobile ?? null, business: d.us?.trade_name ?? null, buyer: d.buyer?.name ?? null, docNo, docDate, vehicle: d.truck.vehicle_no, total: f.total }), "_blank", "noopener,noreferrer")}><MessageCircle className="h-4 w-4" />Share on WhatsApp</Button>
           </div>
         </div>
         <p className="text-xs text-muted-foreground">The same number and date are used on this truck's e-Way Bill file. To get a PDF, press Print and choose "Save as PDF".</p>
+        <p className="text-xs text-muted-foreground">WhatsApp opens a ready message for the buyer. If no valid mobile number is saved, choose a contact there. Review and send it yourself; the PDF is not attached.</p>
         {problems.length > 0 && (
           <div role="group" aria-label="Still needed" className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
             <p className="font-medium">Still needed before the invoice can be printed</p>

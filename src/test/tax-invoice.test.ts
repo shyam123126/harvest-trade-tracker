@@ -1,6 +1,24 @@
 import { expect, it } from "vitest";
 import { buildEwayBill, type EwayInput } from "@/lib/eway-bill";
-import { invoiceFigures, invoiceProblems, rupeesInWords } from "@/lib/tax-invoice";
+import { invoiceFigures, invoiceProblems, invoiceWhatsappUrl, rupeesInWords } from "@/lib/tax-invoice";
+
+const share = { mobile: "98480 12345", business: "Sri Traders", buyer: "Varun", docNo: "INV/1", docDate: "2026-12-16", vehicle: "TS08EW8399", total: 571000 };
+
+it("addresses the invoice message to the buyer's Indian mobile with or without country code", () => {
+  for (const mobile of ["98480 12345", "+91 98480 12345", "0091 9848012345", "09848012345"]) {
+    const url = new URL(invoiceWhatsappUrl({ ...share, mobile }));
+    expect(url.pathname).toBe("/919848012345");
+    expect(url.searchParams.get("text")).toBe("Tax invoice\nSri Traders\nBuyer: Varun\nInvoice no.: INV/1\nDate: 16-12-2026\nVehicle: TS08EW8399\nInvoice total: ₹5,71,000.00");
+  }
+});
+
+it("lets the user choose a contact when the mobile is missing or invalid", () => {
+  for (const mobile of [null, "", "1234", "1111111111"]) {
+    const url = new URL(invoiceWhatsappUrl({ ...share, mobile }));
+    expect(url.pathname).toBe("/");
+    expect(url.searchParams.get("text")).toContain("Invoice no.: INV/1");
+  }
+});
 
 const lines: EwayInput["lines"] = [
   { product_name: "Maize", hsn_code: "1005", quantity_unit: "quintal", quantity: 250, taxable_amount: 550000, tax_amount: 0, gst_pct: 0, gst_type: "intra" },

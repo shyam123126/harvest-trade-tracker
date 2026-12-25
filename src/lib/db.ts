@@ -138,7 +138,7 @@ export const q = {
     const deal = maybe(await supabase.from("deals").select("deal_no, supplier_id, buyer_id, s_invoice_no, s_invoice_date").eq("id", truck.deal_id).maybeSingle());
     if (!deal) throw new Error("Deal not found");
     const ids = [deal.supplier_id, deal.buyer_id, truck.transporter_id].filter((x): x is string => !!x);
-    const parties = ids.length ? must(await supabase.from("parties").select("id, name, gstin, address, city, state, pincode").in("id", ids)) : [];
+    const parties = ids.length ? must(await supabase.from("parties").select("id, name, mobile, gstin, address, city, state, pincode").in("id", ids)) : [];
     const lines = must(await supabase.from("truck_eway_lines").select("*").eq("truck_id", truckId).order("sort_order"));
     const us = maybe(await supabase.from("business_profile").select("*").maybeSingle());
     const find = (id: string | null) => parties.find((x) => x.id === id) ?? null;
